@@ -1,0 +1,13 @@
+# Entorno virtual
+venv/
+
+# Datos (se regeneran con los scripts)
+data/
+
+# Resultados pesados o generados
+reports/*.pbix
+reports/*.png
+reports/*.csv
+
+# Archivos temporales de Python
+__pycache__/

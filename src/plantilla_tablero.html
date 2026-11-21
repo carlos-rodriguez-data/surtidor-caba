@@ -1,0 +1,643 @@
+<title>Surtidor CABA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: cartel de precios arriba (selector de combustible + cifras grandes),
+   después una grilla de paneles: bandera, evolución, mapa, ranking, matriz, calidad. */
+:root {
+  --bg: #f3f5f6;
+  --surface: #fdfdfc;
+  --ink: #0f1418;
+  --ink-2: #4a525a;
+  --muted: #7b838b;
+  --grid: #e3e6e9;
+  --axis: #c4cad0;
+  --ring: rgba(15, 20, 24, 0.10);
+  --accent: #2a78d6;
+  --accent-soft: #dbe8f8;
+  --cheap: #2a78d6;
+  --mid: #a3a7ab;
+  --pricey: #e34948;
+  --tint-cheap: #2a78d6;
+  --tint-pricey: #e34948;
+  --stale: #c9ced3;
+  --board: #13191e;
+  --board-ink: #f3f5f6;
+  --board-muted: #9aa3ab;
+  --board-line: #2a333b;
+  --sel-bg: #13191e;
+  --sel-ink: #f3f5f6;
+
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --step--1: 0.8125rem;
+  --step-0: 0.9375rem;
+  --step-1: 1.125rem;
+  --step-2: 1.5rem;
+  --step-3: 2.75rem;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1113; --surface: #161b1f; --ink: #eef1f3; --ink-2: #b6bec6; --muted: #858d95;
+    --grid: #252b31; --axis: #3a424b; --ring: rgba(255,255,255,0.09);
+    --accent: #3987e5; --accent-soft: #1b2c42; --cheap: #3987e5; --mid: #6f757b; --pricey: #e66767;
+    --tint-cheap: #3987e5; --tint-pricey: #e66767; --stale: #3a4249;
+    --board: #1b2227; --board-ink: #eef1f3; --board-muted: #8f98a0; --board-line: #2d363e;
+    --sel-bg: #eef1f3; --sel-ink: #0d1113;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1113; --surface: #161b1f; --ink: #eef1f3; --ink-2: #b6bec6; --muted: #858d95;
+  --grid: #252b31; --axis: #3a424b; --ring: rgba(255,255,255,0.09);
+  --accent: #3987e5; --accent-soft: #1b2c42; --cheap: #3987e5; --mid: #6f757b; --pricey: #e66767;
+  --tint-cheap: #3987e5; --tint-pricey: #e66767; --stale: #3a4249;
+  --board: #1b2227; --board-ink: #eef1f3; --board-muted: #8f98a0; --board-line: #2d363e;
+  --sel-bg: #eef1f3; --sel-ink: #0d1113;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 40px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: 2.25rem; line-height: 1;
+  letter-spacing: 0.01em; margin: 0; text-transform: uppercase;
+}
+.sub { color: var(--ink-2); margin: 6px 0 0; }
+.fecha { font-family: var(--font-display); font-size: var(--step-1); color: var(--ink-2); font-weight: 500; }
+.fecha b { color: var(--ink); font-weight: 600; }
+
+/* Selector de combustible */
+.selector { display: flex; flex-wrap: wrap; gap: 6px; }
+.selector button {
+  font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; letter-spacing: 0.03em;
+  text-transform: uppercase; padding: 8px 16px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--axis); background: var(--surface); color: var(--ink);
+}
+.selector button:hover { border-color: var(--ink-2); }
+.selector button[aria-checked="true"] { background: var(--sel-bg); color: var(--sel-ink); border-color: var(--sel-bg); }
+button:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Cartel de precios */
+.board {
+  background: var(--board); color: var(--board-ink); border-radius: var(--radius);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+.board .cell { padding: 16px 20px; border-right: 1px solid var(--board-line); display: grid; gap: 2px; align-content: start; }
+.board .cell:last-child { border-right: 0; }
+.board .lbl { font-size: var(--step--1); color: var(--board-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; }
+.board .val { font-family: var(--font-display); font-size: var(--step-3); font-weight: 600; line-height: 1.05; }
+.board .val small { font-size: var(--step-1); color: var(--board-muted); font-weight: 500; margin-left: 4px; }
+.board .note { font-size: var(--step--1); color: var(--board-muted); }
+@media (max-width: 720px) {
+  .board .cell { border-right: 0; border-bottom: 1px solid var(--board-line); }
+  .board .val { font-size: 2.25rem; }
+}
+
+/* Paneles */
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.panel {
+  background: var(--surface); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--ring);
+  padding: 18px 20px 20px; min-width: 0; display: grid; gap: 12px; align-content: start;
+}
+.span-12 { grid-column: span 12; } .span-7 { grid-column: span 7; } .span-5 { grid-column: span 5; }
+.span-6 { grid-column: span 6; }
+@media (max-width: 900px) { .span-7, .span-5, .span-6 { grid-column: span 12; } }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
+h2 { font-family: var(--font-display); font-size: var(--step-2); font-weight: 600; margin: 0; line-height: 1.1; text-wrap: balance; }
+.panel-desc { color: var(--ink-2); font-size: var(--step--1); margin: 2px 0 0; max-width: 65ch; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip {
+  font: inherit; font-size: var(--step--1); padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--axis); background: transparent; color: var(--ink-2);
+}
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+svg text { font-family: var(--font-body); }
+.tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.lbl-ink { fill: var(--ink); font-size: 12px; }
+.lbl-ink2 { fill: var(--ink-2); font-size: 11px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--ink-2); align-items: center; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ramp { display: inline-block; width: 120px; height: 8px; border-radius: 4px; vertical-align: 0;
+  background: linear-gradient(90deg, var(--cheap), var(--mid), var(--pricey)); margin: 0 6px; }
+
+/* Tablas */
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 6px 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+td.num, th.num { text-align: right; white-space: nowrap; }
+tr.sel th[scope="row"] { color: var(--ink); }
+.matrix td { text-align: center; border: 2px solid var(--surface); border-radius: 4px; }
+.matrix th[scope="row"] { font-weight: 500; color: var(--ink-2); }
+.matrix tr.sel th[scope="row"] { font-weight: 700; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.ranking { max-height: 520px; overflow-y: auto; }
+.ranking thead th { position: sticky; top: 0; background: var(--surface); }
+.muted { color: var(--muted); }
+.more { justify-self: start; }
+
+#tip {
+  position: fixed; z-index: 20; pointer-events: none; background: var(--surface); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ring), 0 6px 20px rgba(0,0,0,0.14); border-radius: 8px;
+  padding: 8px 10px; font-size: var(--step--1); max-width: 260px; line-height: 1.35;
+}
+#tip b { font-weight: 600; }
+#tip .big { font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; }
+
+footer { color: var(--muted); font-size: var(--step--1); display: grid; gap: 4px; max-width: 90ch; }
+footer a { color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .chart path.line { transition: d 0.2s; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Surtidor CABA</h1>
+      <p class="sub">Precios de combustibles en la Ciudad de Buenos Aires</p>
+    </div>
+    <div class="fecha" id="fecha"></div>
+  </header>
+
+  <div class="selector" role="radiogroup" aria-label="Combustible" id="selector"></div>
+
+  <section class="board" aria-label="Resumen de precios" id="board"></section>
+
+  <div class="grid">
+    <section class="panel span-7">
+      <div class="panel-head">
+        <div>
+          <h2>Evolución del precio</h2>
+          <p class="panel-desc">Mediana mensual de los precios informados por las estaciones, en pesos de cada momento.</p>
+        </div>
+        <div class="chips" role="group" aria-label="Período">
+          <button class="chip" data-rango="12" aria-pressed="false">12 meses</button>
+          <button class="chip" data-rango="36" aria-pressed="true">3 años</button>
+          <button class="chip" data-rango="0" aria-pressed="false">Desde 2017</button>
+          <button class="chip" id="log" aria-pressed="false" title="La escala logarítmica muestra el ritmo de aumento">Escala log.</button>
+        </div>
+      </div>
+      <div class="chart" id="linea"></div>
+    </section>
+    <section class="panel span-5">
+      <div class="panel-head">
+        <div>
+          <h2>Aumento por año</h2>
+          <p class="panel-desc">Precio mediano de cada año contra el del año anterior.</p>
+        </div>
+      </div>
+      <div class="chart" id="anual"></div>
+    </section>
+    <section class="panel span-5">
+      <div class="panel-head">
+        <div>
+          <h2>Precio por bandera</h2>
+          <p class="panel-desc">Promedio (punto) y rango entre la estación más barata y la más cara.</p>
+        </div>
+      </div>
+      <div class="chart" id="banderas"></div>
+    </section>
+    <section class="panel span-7">
+      <div class="panel-head">
+        <div>
+          <h2>Combustible por bandera</h2>
+          <p class="panel-desc">Precio promedio. El color compara cada bandera con la mediana de ese combustible.</p>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="matrix" id="matriz"></table></div>
+    </section>
+    <section class="panel span-6">
+      <div class="panel-head">
+        <div>
+          <h2>Mapa de estaciones</h2>
+          <p class="panel-desc">Cada punto es una estación con precio actualizado. El color compara su precio con la mediana de la ciudad.</p>
+        </div>
+      </div>
+      <div class="legend"><span>Más barata</span><span class="ramp" aria-hidden="true"></span><span>Más cara</span></div>
+      <div class="chart" id="mapa"></div>
+    </section>
+    <section class="panel span-6">
+      <div class="panel-head">
+        <div>
+          <h2>Dónde cargar más barato</h2>
+          <p class="panel-desc">Estaciones ordenadas por precio.</p>
+        </div>
+      </div>
+      <div class="table-wrap ranking"><table id="ranking"></table></div>
+      <button class="chip more" id="mas" aria-pressed="false"></button>
+    </section>
+    <section class="panel span-12">
+      <div class="panel-head">
+        <div>
+          <h2>Estaciones con precio al día</h2>
+          <p class="panel-desc">Muchas estaciones dejan de informar y su último precio queda congelado. Las que no actualizan hace más de 90 días no se usan en este tablero.</p>
+        </div>
+        <div class="legend">
+          <span><span class="sw" style="background:var(--accent)"></span>Al día</span>
+          <span><span class="sw" style="background:var(--stale)"></span>Sin actualizar</span>
+        </div>
+      </div>
+      <div class="chart" id="calidad"></div>
+    </section>
+  </div>
+
+  <footer>
+    <span>Fuente: Secretaría de Energía, <a href="http://datos.energia.gob.ar/dataset/precios-en-surtidor" target="_blank" rel="noopener">Precios en surtidor (Resolución 314/2016)</a>. Precios del horario diurno.</span>
+    <span>Se descartan los precios sin actualizar hace más de 90 días y los que se alejan más de 1,5 veces de la mediana.</span>
+  </footer>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const D = /*__DATOS__*/null;
+
+const NS = "http://www.w3.org/2000/svg";
+const peso = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
+const peso2 = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
+const num = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
+const pct = v => (v > 0 ? "+" : "") + num.format(v) + "%";
+const fmtPrecio = v => v < 100 ? peso2.format(v) : peso.format(v);
+const mesLargo = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" });
+const mesCorto = new Intl.DateTimeFormat("es-AR", { month: "short", year: "numeric" });
+const aFecha = ym => { const [y, m] = ym.split("-").map(Number); return new Date(y, m - 1, 1); };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+let estado = { prod: String(D.productos[0].id), rango: 36, log: false, todas: false };
+try {
+  const g = JSON.parse(localStorage.getItem("surtidor-caba") || "{}");
+  if (g.prod && D.vigentes[g.prod]) estado.prod = g.prod;
+} catch (e) {}
+
+function el(tag, attrs = {}, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function svgBase(cont, w, h) {
+  cont.innerHTML = "";
+  return el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: "img" }, cont);
+}
+function ticks(min, max, count) {
+  const span = max - min || 1;
+  let step = Math.pow(10, Math.floor(Math.log10(span / count)));
+  const err = span / count / step;
+  if (err >= 7.5) step *= 10; else if (err >= 3.5) step *= 5; else if (err >= 1.5) step *= 2;
+  const out = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function hexRgb(h) { const n = parseInt(h.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mezcla(a, b, t) {
+  const A = hexRgb(a), B = hexRgb(b);
+  return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",") + ")";
+}
+// Color divergente según desvío respecto de la mediana (±6% satura)
+function colorDesvio(d) {
+  const t = Math.max(-1, Math.min(1, d / 0.06));
+  return t < 0 ? mezcla(css("--mid"), css("--cheap"), -t) : mezcla(css("--mid"), css("--pricey"), t);
+}
+function tinteDesvio(d) {
+  const t = Math.max(-1, Math.min(1, d / 0.08)) * 0.55;
+  return t < 0 ? mezcla(css("--surface"), css("--tint-cheap"), -t) : mezcla(css("--surface"), css("--tint-pricey"), t);
+}
+
+const tip = document.getElementById("tip");
+function mostrarTip(html, x, y) {
+  tip.innerHTML = html; tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  let left = x + 14, top = y + 14;
+  if (left + r.width > innerWidth - 8) left = x - r.width - 14;
+  if (top + r.height > innerHeight - 8) top = y - r.height - 14;
+  tip.style.left = Math.max(8, left) + "px"; tip.style.top = Math.max(8, top) + "px";
+}
+const ocultarTip = () => { tip.hidden = true; };
+
+const prodActual = () => D.productos.find(p => String(p.id) === estado.prod);
+
+/* ---------- Encabezado, selector y cartel ---------- */
+function renderSelector() {
+  const s = document.getElementById("selector");
+  s.innerHTML = "";
+  D.productos.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = p.nombre; b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(p.id) === estado.prod);
+    b.onclick = () => { estado.prod = String(p.id); estado.todas = false; guardar(); renderTodo(); };
+    s.appendChild(b);
+  });
+}
+function guardar() { try { localStorage.setItem("surtidor-caba", JSON.stringify({ prod: estado.prod })); } catch (e) {} }
+
+function variaciones() {
+  const h = D.historico[estado.prod];
+  const ult = h[h.length - 1], idx = new Map(h.map(r => [r[0], r[1]]));
+  const f = aFecha(ult[0]);
+  const ym = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  const ant = idx.get(ym(new Date(f.getFullYear(), f.getMonth() - 1, 1)));
+  const anio = idx.get(ym(new Date(f.getFullYear() - 1, f.getMonth(), 1)));
+  return {
+    mes: mesLargo.format(f),
+    mensual: ant ? (ult[1] / ant - 1) * 100 : null,
+    interanual: anio ? (ult[1] / anio - 1) * 100 : null,
+  };
+}
+
+function renderBoard() {
+  const v = D.vigentes[estado.prod], p = prodActual(), va = variaciones();
+  const u = `<small>/${p.unidad}</small>`;
+  const cel = (lbl, val, note) => `<div class="cell"><span class="lbl">${lbl}</span><span class="val">${val}</span>${note ? `<span class="note">${note}</span>` : ""}</div>`;
+  document.getElementById("board").innerHTML =
+    cel("Precio mediano", peso.format(v.mediana) + u, p.nombre) +
+    cel("Más barato", peso.format(v.min) + u) +
+    cel("Más caro", peso.format(v.max) + u) +
+    cel("Estaciones al día", v.estaciones, "con precio actualizado") +
+    cel("Último mes", va.mensual == null ? "—" : pct(va.mensual), "vs mes anterior · " + va.mes) +
+    cel("En un año", va.interanual == null ? "—" : pct(va.interanual), "vs mismo mes de " + (aFecha(D.historico[estado.prod].slice(-1)[0][0]).getFullYear() - 1));
+}
+
+/* ---------- Evolución (líneas) ---------- */
+function renderLinea() {
+  const cont = document.getElementById("linea");
+  let h = D.historico[estado.prod];
+  if (estado.rango) h = h.slice(-estado.rango);
+  const W = cont.clientWidth, H = W < 500 ? 230 : 280, m = { l: 62, r: 18, t: 14, b: 28 };
+  const svg = svgBase(cont, W, H);
+  svg.setAttribute("aria-label", "Evolución del precio mediano mensual");
+  const xs = h.map(r => aFecha(r[0]).getTime()), vs = h.map(r => r[1]);
+  const x0 = xs[0], x1 = xs[xs.length - 1];
+  const X = t => m.l + (t - x0) / (x1 - x0 || 1) * (W - m.l - m.r);
+  let Y, yt;
+  if (estado.log) {
+    const lo = Math.pow(10, Math.floor(Math.log10(Math.min(...vs)))), hi = Math.pow(10, Math.ceil(Math.log10(Math.max(...vs))));
+    Y = v => H - m.b - (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (H - m.t - m.b);
+    yt = [];
+    for (let e = Math.log10(lo); e <= Math.log10(hi); e++) [1, 2, 5].forEach(k => { const v = k * Math.pow(10, e); if (v >= lo && v <= hi) yt.push(v); });
+  } else {
+    const max = Math.max(...vs) * 1.08, min = estado.rango ? Math.min(...vs) * 0.9 : 0;
+    yt = ticks(min, max, 5);
+    const lo = min, hi = max;
+    Y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
+  }
+  yt.forEach(v => {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--grid"), "stroke-width": 1 }, svg);
+    el("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end", class: "tick" }, svg).textContent = fmtPrecio(v);
+  });
+  // Eje X: años o meses
+  const yearsSpan = (x1 - x0) / (365.25 * 864e5);
+  const xt = [];
+  if (yearsSpan > 2) {
+    const paso = yearsSpan > 6 ? 2 : 1;
+    for (let y = new Date(x0).getFullYear() + 1; y <= new Date(x1).getFullYear(); y += paso) xt.push([new Date(y, 0, 1).getTime(), String(y)]);
+  } else {
+    h.forEach((r, i) => { if (i % 3 === 0) xt.push([xs[i], mesCorto.format(aFecha(r[0]))]); });
+  }
+  xt.forEach(([t, s]) => {
+    el("line", { x1: X(t), x2: X(t), y1: H - m.b, y2: H - m.b + 4, stroke: css("--axis") }, svg);
+    el("text", { x: X(t), y: H - m.b + 17, "text-anchor": "middle", class: "tick" }, svg).textContent = s;
+  });
+  el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: css("--axis") }, svg);
+
+  const pts = h.map((r, i) => [X(xs[i]), Y(vs[i])]);
+  const dLine = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+  const defs = el("defs", {}, svg), gid = "g" + Math.random().toString(36).slice(2, 7);
+  const grad = el("linearGradient", { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+  el("stop", { offset: "0", "stop-color": css("--accent"), "stop-opacity": 0.18 }, grad);
+  el("stop", { offset: "1", "stop-color": css("--accent"), "stop-opacity": 0 }, grad);
+  el("path", { d: dLine + `L${pts[pts.length - 1][0]},${H - m.b}L${pts[0][0]},${H - m.b}Z`, fill: `url(#${gid})` }, svg);
+  el("path", { d: dLine, fill: "none", stroke: css("--accent"), "stroke-width": 2, "stroke-linejoin": "round", class: "line" }, svg);
+  const last = pts[pts.length - 1];
+  el("circle", { cx: last[0], cy: last[1], r: 4, fill: css("--accent"), stroke: css("--surface"), "stroke-width": 2 }, svg);
+
+  const cross = el("line", { y1: m.t, y2: H - m.b, stroke: css("--axis"), "stroke-dasharray": "3 3", visibility: "hidden" }, svg);
+  const cdot = el("circle", { r: 4.5, fill: css("--accent"), stroke: css("--surface"), "stroke-width": 2, visibility: "hidden" }, svg);
+  const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+  const mover = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width);
+    let i = 0, best = Infinity;
+    pts.forEach((p, k) => { const d = Math.abs(p[0] - px); if (d < best) { best = d; i = k; } });
+    cross.setAttribute("x1", pts[i][0]); cross.setAttribute("x2", pts[i][0]); cross.setAttribute("visibility", "visible");
+    cdot.setAttribute("cx", pts[i][0]); cdot.setAttribute("cy", pts[i][1]); cdot.setAttribute("visibility", "visible");
+    mostrarTip(`<b>${mesLargo.format(aFecha(h[i][0]))}</b><br><span class="big">${fmtPrecio(h[i][1])}</span> por ${prodActual().unidad}<br><span class="muted">mediana de ${h[i][2]} estaciones</span>`, e.clientX, e.clientY);
+  };
+  hit.addEventListener("pointermove", mover);
+  hit.addEventListener("pointerdown", mover);
+  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); cdot.setAttribute("visibility", "hidden"); ocultarTip(); });
+}
+
+/* ---------- Aumento por año (columnas) ---------- */
+function renderAnual() {
+  const cont = document.getElementById("anual");
+  const a = D.anual[estado.prod];
+  const W = cont.clientWidth, H = W < 500 ? 230 : 280, m = { l: 44, r: 8, t: 22, b: 40 };
+  const svg = svgBase(cont, W, H);
+  svg.setAttribute("aria-label", "Aumento del precio mediano por año");
+  const max = Math.max(...a.map(r => r[1])), min = Math.min(0, ...a.map(r => r[1]));
+  const yt = ticks(min, max, 4);
+  const hi = Math.max(max, yt[yt.length - 1]), lo = Math.min(min, yt[0]);
+  const Y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
+  yt.forEach(v => {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--grid") }, svg);
+    el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end", class: "tick" }, svg).textContent = num.format(v) + "%";
+  });
+  const defs = el("defs", {}, svg), pid = "h" + Math.random().toString(36).slice(2, 7);
+  const pat = el("pattern", { id: pid, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 6, height: 6, fill: css("--accent-soft") }, pat);
+  el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: css("--accent"), "stroke-width": 2 }, pat);
+  const band = (W - m.l - m.r) / a.length, bw = Math.min(34, band * 0.62);
+  a.forEach((r, i) => {
+    const cx = m.l + band * (i + 0.5), y = Y(Math.max(0, r[1])), y0 = Y(0), hgt = Math.max(1, Math.abs(Y(r[1]) - y0));
+    const rad = Math.min(4, hgt / 2);
+    const top = r[1] >= 0 ? y : y0;
+    // Columna con esquinas redondeadas solo en el extremo del dato
+    const x = cx - bw / 2;
+    const d = r[1] >= 0
+      ? `M${x},${y0}V${top + rad}Q${x},${top} ${x + rad},${top}H${x + bw - rad}Q${x + bw},${top} ${x + bw},${top + rad}V${y0}Z`
+      : `M${x},${y0}V${y0 + hgt - rad}Q${x},${y0 + hgt} ${x + rad},${y0 + hgt}H${x + bw - rad}Q${x + bw},${y0 + hgt} ${x + bw},${y0 + hgt - rad}V${y0}Z`;
+    const p = el("path", { d, fill: r[2] ? `url(#${pid})` : css("--accent") }, svg);
+    if (band > 30 || i % 2 === 0) {
+      el("text", { x: cx, y: (r[1] >= 0 ? top : y0 + hgt + 12) - 6, "text-anchor": "middle", class: "lbl-ink2" }, svg).textContent = num.format(Math.round(r[1])) + "%";
+    }
+    el("text", { x: cx, y: H - m.b + 16, "text-anchor": "middle", class: "tick" }, svg).textContent = band < 34 ? "'" + String(r[0]).slice(2) : r[0];
+    if (r[2]) el("text", { x: cx, y: H - m.b + 30, "text-anchor": "middle", class: "tick" }, svg).textContent = "parcial";
+    const hitR = el("rect", { x: cx - band / 2, y: m.t, width: band, height: H - m.t - m.b, fill: "transparent" }, svg);
+    const t = e => mostrarTip(`<b>${r[0]}${r[2] ? " (año en curso)" : ""}</b><br><span class="big">${pct(r[1])}</span><br><span class="muted">${r[2] ? "Precio mediano del año hasta ahora contra el de " + (r[0] - 1) : "Precio mediano de " + r[0] + " contra el de " + (r[0] - 1)}</span>`, e.clientX, e.clientY);
+    hitR.addEventListener("pointermove", t); hitR.addEventListener("pointerdown", t); hitR.addEventListener("pointerleave", ocultarTip);
+  });
+  el("line", { x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), stroke: css("--axis") }, svg);
+}
+
+/* ---------- Precio por bandera (rango + promedio) ---------- */
+function renderBanderas() {
+  const cont = document.getElementById("banderas");
+  const b = D.vigentes[estado.prod].banderas, med = D.vigentes[estado.prod].mediana;
+  const W = cont.clientWidth, row = 40, m = { l: 118, r: 66, t: 8, b: 26 };
+  const H = m.t + m.b + row * Math.max(1, b.length);
+  const svg = svgBase(cont, W, H);
+  svg.setAttribute("aria-label", "Precio promedio por bandera");
+  if (!b.length) return;
+  const lo0 = Math.min(...b.map(r => r[2])), hi0 = Math.max(...b.map(r => r[3]));
+  const pad = (hi0 - lo0) * 0.06 || hi0 * 0.02;
+  const xt = ticks(lo0 - pad, hi0 + pad, W < 420 ? 3 : 4);
+  const lo = Math.min(lo0 - pad, xt[0]), hi = Math.max(hi0 + pad, xt[xt.length - 1]);
+  const X = v => m.l + (v - lo) / (hi - lo) * (W - m.l - m.r);
+  xt.forEach(v => {
+    el("line", { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: css("--grid") }, svg);
+    el("text", { x: X(v), y: H - m.b + 16, "text-anchor": "middle", class: "tick" }, svg).textContent = peso.format(v);
+  });
+  el("line", { x1: X(med), x2: X(med), y1: m.t, y2: H - m.b, stroke: css("--ink-2"), "stroke-dasharray": "2 3" }, svg);
+  b.forEach((r, i) => {
+    const y = m.t + row * i + row / 2;
+    el("text", { x: m.l - 10, y: y + 4, "text-anchor": "end", class: "lbl-ink" }, svg).textContent = r[0].replace(" C.A.P.S.A.", "").replace(" S.A.", "");
+    el("text", { x: m.l - 10, y: y + 17, "text-anchor": "end", class: "tick" }, svg).textContent = r[4] + (r[4] === 1 ? " estación" : " estaciones");
+    el("line", { x1: X(r[2]), x2: X(r[3]), y1: y, y2: y, stroke: css("--accent"), "stroke-opacity": 0.35, "stroke-width": 6, "stroke-linecap": "round" }, svg);
+    el("circle", { cx: X(r[1]), cy: y, r: 6, fill: css("--accent"), stroke: css("--surface"), "stroke-width": 2 }, svg);
+    el("text", { x: W - m.r + 8, y: y + 4, class: "lbl-ink" }, svg).textContent = peso.format(r[1]);
+    const hitR = el("rect", { x: 0, y: y - row / 2, width: W, height: row, fill: "transparent" }, svg);
+    const t = e => mostrarTip(`<b>${r[0]}</b><br><span class="big">${peso.format(r[1])}</span> promedio<br>Más barata ${peso.format(r[2])} · más cara ${peso.format(r[3])}<br><span class="muted">${r[4]} estaciones · ${pct((r[1] / med - 1) * 100)} vs mediana</span>`, e.clientX, e.clientY);
+    hitR.addEventListener("pointermove", t); hitR.addEventListener("pointerdown", t); hitR.addEventListener("pointerleave", ocultarTip);
+  });
+}
+
+/* ---------- Mapa ---------- */
+const LIM = { lon0: -58.535, lon1: -58.352, lat0: -34.706, lat1: -34.525 };
+function renderMapa() {
+  const cont = document.getElementById("mapa");
+  const v = D.vigentes[estado.prod], med = v.mediana;
+  const kx = Math.cos(34.6 * Math.PI / 180);
+  const ratio = (LIM.lat1 - LIM.lat0) / ((LIM.lon1 - LIM.lon0) * kx);
+  cont.style.maxWidth = "";
+  const W = Math.min(cont.clientWidth, 460), H = Math.round(W * ratio);
+  cont.style.maxWidth = W + "px";
+  const svg = svgBase(cont, W, H);
+  svg.setAttribute("aria-label", "Mapa de estaciones coloreadas por precio");
+  const X = lon => (lon - LIM.lon0) / (LIM.lon1 - LIM.lon0) * W;
+  const Y = lat => H - (lat - LIM.lat0) / (LIM.lat1 - LIM.lat0) * H;
+  el("rect", { x: 0, y: 0, width: W, height: H, rx: 8, fill: css("--bg") }, svg);
+  for (let i = 1; i < 6; i++) {
+    el("line", { x1: W * i / 6, x2: W * i / 6, y1: 0, y2: H, stroke: css("--grid") }, svg);
+    el("line", { x1: 0, x2: W, y1: H * i / 6, y2: H * i / 6, stroke: css("--grid") }, svg);
+  }
+  el("text", { x: W - 10, y: 20, "text-anchor": "end", class: "tick" }, svg).textContent = "Río de la Plata →";
+  el("text", { x: 10, y: H - 10, class: "tick" }, svg).textContent = "← Gral. Paz";
+  el("text", { x: 10, y: 20, class: "tick" }, svg).textContent = "N ↑";
+  const pts = v.precios
+    .map(([id, p]) => ({ id, p, e: D.estaciones[id] }))
+    .filter(o => o.e && o.e[3] >= LIM.lat0 && o.e[3] <= LIM.lat1 && o.e[4] >= LIM.lon0 && o.e[4] <= LIM.lon1)
+    .sort((a, b) => Math.abs(a.p / med - 1) - Math.abs(b.p / med - 1));
+  pts.forEach(o => {
+    o.x = X(o.e[4]); o.y = Y(o.e[3]);
+    el("circle", { cx: o.x, cy: o.y, r: 6.5, fill: colorDesvio(o.p / med - 1), stroke: css("--surface"), "stroke-width": 2 }, svg);
+  });
+  const ring = el("circle", { r: 10, fill: "none", stroke: css("--ink"), "stroke-width": 2, visibility: "hidden" }, svg);
+  const hit = el("rect", { x: 0, y: 0, width: W, height: H, fill: "transparent" }, svg);
+  const mover = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width), py = (e.clientY - r.top) * (H / r.height);
+    let best = null, bd = 16 * 16;
+    pts.forEach(o => { const d = (o.x - px) ** 2 + (o.y - py) ** 2; if (d < bd) { bd = d; best = o; } });
+    if (!best) { ring.setAttribute("visibility", "hidden"); ocultarTip(); return; }
+    ring.setAttribute("cx", best.x); ring.setAttribute("cy", best.y); ring.setAttribute("visibility", "visible");
+    mostrarTip(`<b>${best.e[0]}</b><br>${best.e[1]}<br>${best.e[2]}<br><span class="big">${peso.format(best.p)}</span> · ${pct((best.p / med - 1) * 100)} vs mediana`, e.clientX, e.clientY);
+  };
+  hit.addEventListener("pointermove", mover); hit.addEventListener("pointerdown", mover);
+  hit.addEventListener("pointerleave", () => { ring.setAttribute("visibility", "hidden"); ocultarTip(); });
+}
+
+/* ---------- Ranking ---------- */
+function renderRanking() {
+  const v = D.vigentes[estado.prod], med = v.mediana;
+  const filas = v.precios.map(([id, p]) => ({ p, e: D.estaciones[id] })).filter(o => o.e).sort((a, b) => a.p - b.p);
+  const vis = estado.todas ? filas : filas.slice(0, 10);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  document.getElementById("ranking").innerHTML =
+    `<thead><tr><th>Estación</th><th>Dirección</th><th>Bandera</th><th class="num">Precio</th><th class="num">vs mediana</th></tr></thead><tbody>` +
+    vis.map(o => `<tr><td>${esc(o.e[0])}</td><td>${esc(o.e[1])}</td><td>${esc(o.e[2])}</td><td class="num">${peso.format(o.p)}</td><td class="num"><span class="dot" style="background:${colorDesvio(o.p / med - 1)}"></span>${(o.p - med > 0 ? "+" : o.p - med < 0 ? "−" : "") + peso.format(Math.abs(o.p - med))}</td></tr>`).join("") +
+    `</tbody>`;
+  const b = document.getElementById("mas");
+  b.hidden = filas.length <= 10;
+  b.textContent = estado.todas ? "Ver solo las 10 más baratas" : `Ver las ${filas.length} estaciones`;
+}
+
+/* ---------- Matriz ---------- */
+function renderMatriz() {
+  const bands = [...new Set(D.productos.flatMap(p => D.vigentes[p.id].banderas.map(r => r[0])))].sort();
+  const corto = s => s.replace(" C.A.P.S.A.", "").replace(" S.A.", "");
+  let html = `<thead><tr><th>Combustible</th>${bands.map(b => `<th class="num">${corto(b)}</th>`).join("")}</tr></thead><tbody>`;
+  D.productos.forEach(p => {
+    const v = D.vigentes[p.id], m = new Map(v.banderas.map(r => [r[0], r]));
+    html += `<tr class="${String(p.id) === estado.prod ? "sel" : ""}"><th scope="row">${p.nombre}</th>` +
+      bands.map(b => {
+        const r = m.get(b);
+        if (!r) return `<td class="muted" title="Sin precios actualizados">—</td>`;
+        return `<td class="num" style="background:${tinteDesvio(r[1] / v.mediana - 1)}" title="${corto(b)}: ${pct((r[1] / v.mediana - 1) * 100)} vs mediana de ${p.nombre}">${peso.format(r[1])}</td>`;
+      }).join("") + `</tr>`;
+  });
+  document.getElementById("matriz").innerHTML = html + "</tbody>";
+}
+
+/* ---------- Calidad de datos ---------- */
+function renderCalidad() {
+  const cont = document.getElementById("calidad");
+  const c = D.calidad[estado.prod].slice().sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
+  const W = cont.clientWidth, row = 26, m = { l: 118, r: 120, t: 4, b: 4 };
+  const H = m.t + m.b + row * c.length;
+  const svg = svgBase(cont, W, H);
+  svg.setAttribute("aria-label", "Estaciones con precio al día por bandera");
+  const max = Math.max(...c.map(r => r[1] + r[2]));
+  const X = v => v / max * (W - m.l - m.r);
+  c.forEach((r, i) => {
+    const y = m.t + row * i, bh = 14, yy = y + (row - bh) / 2;
+    el("text", { x: m.l - 10, y: y + row / 2 + 4, "text-anchor": "end", class: "lbl-ink" }, svg).textContent = r[0].replace(" C.A.P.S.A.", "").replace(" S.A.", "").replace(" S.R.L.", "");
+    const wv = X(r[1]), ws = X(r[2]);
+    if (r[1]) el("rect", { x: m.l, y: yy, width: Math.max(2, wv), height: bh, rx: 3, fill: css("--accent") }, svg);
+    if (r[2]) el("rect", { x: m.l + wv + (r[1] ? 2 : 0), y: yy, width: Math.max(2, ws - (r[1] ? 2 : 0)), height: bh, rx: 3, fill: css("--stale") }, svg);
+    el("text", { x: m.l + wv + ws + 8, y: y + row / 2 + 4, class: "lbl-ink2" }, svg).textContent = `${r[1]} de ${r[1] + r[2]} al día`;
+    const hitR = el("rect", { x: 0, y, width: W, height: row, fill: "transparent" }, svg);
+    const t = e => mostrarTip(`<b>${r[0]}</b><br>${r[1]} estaciones al día<br>${r[2]} sin actualizar hace más de 90 días`, e.clientX, e.clientY);
+    hitR.addEventListener("pointermove", t); hitR.addEventListener("pointerdown", t); hitR.addEventListener("pointerleave", ocultarTip);
+  });
+}
+
+function renderTodo() {
+  const f = D.fecha.split("-");
+  document.getElementById("fecha").innerHTML = `Datos al <b>${f[2]}/${f[1]}/${f[0]}</b>`;
+  renderSelector(); renderBoard(); renderLinea(); renderAnual(); renderBanderas();
+  renderMapa(); renderRanking(); renderMatriz(); renderCalidad();
+}
+
+document.querySelectorAll("[data-rango]").forEach(b => b.addEventListener("click", () => {
+  estado.rango = +b.dataset.rango;
+  document.querySelectorAll("[data-rango]").forEach(o => o.setAttribute("aria-pressed", o === b));
+  renderLinea();
+}));
+document.getElementById("log").addEventListener("click", e => {
+  estado.log = !estado.log; e.currentTarget.setAttribute("aria-pressed", estado.log); renderLinea();
+});
+document.getElementById("mas").addEventListener("click", () => { estado.todas = !estado.todas; renderRanking(); });
+
+renderTodo();
+let ancho = innerWidth;
+new ResizeObserver(() => { if (Math.abs(innerWidth - ancho) > 4) { ancho = innerWidth; renderTodo(); } }).observe(document.body);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderTodo);
+new MutationObserver(renderTodo).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+</script>

@@ -1,0 +1,643 @@
+<title>Surtidor CABA</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: cartel de precios arriba (selector de combustible + cifras grandes),
+   después una grilla de paneles: bandera, evolución, mapa, ranking, matriz, calidad. */
+:root {
+  --bg: #f3f5f6;
+  --surface: #fdfdfc;
+  --ink: #0f1418;
+  --ink-2: #4a525a;
+  --muted: #7b838b;
+  --grid: #e3e6e9;
+  --axis: #c4cad0;
+  --ring: rgba(15, 20, 24, 0.10);
+  --accent: #2a78d6;
+  --accent-soft: #dbe8f8;
+  --cheap: #2a78d6;
+  --mid: #a3a7ab;
+  --pricey: #e34948;
+  --tint-cheap: #2a78d6;
+  --tint-pricey: #e34948;
+  --stale: #c9ced3;
+  --board: #13191e;
+  --board-ink: #f3f5f6;
+  --board-muted: #9aa3ab;
+  --board-line: #2a333b;
+  --sel-bg: #13191e;
+  --sel-ink: #f3f5f6;
+
+  --font-display: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --step--1: 0.8125rem;
+  --step-0: 0.9375rem;
+  --step-1: 1.125rem;
+  --step-2: 1.5rem;
+  --step-3: 2.75rem;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1113; --surface: #161b1f; --ink: #eef1f3; --ink-2: #b6bec6; --muted: #858d95;
+    --grid: #252b31; --axis: #3a424b; --ring: rgba(255,255,255,0.09);
+    --accent: #3987e5; --accent-soft: #1b2c42; --cheap: #3987e5; --mid: #6f757b; --pricey: #e66767;
+    --tint-cheap: #3987e5; --tint-pricey: #e66767; --stale: #3a4249;
+    --board: #1b2227; --board-ink: #eef1f3; --board-muted: #8f98a0; --board-line: #2d363e;
+    --sel-bg: #eef1f3; --sel-ink: #0d1113;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d1113; --surface: #161b1f; --ink: #eef1f3; --ink-2: #b6bec6; --muted: #858d95;
+  --grid: #252b31; --axis: #3a424b; --ring: rgba(255,255,255,0.09);
+  --accent: #3987e5; --accent-soft: #1b2c42; --cheap: #3987e5; --mid: #6f757b; --pricey: #e66767;
+  --tint-cheap: #3987e5; --tint-pricey: #e66767; --stale: #3a4249;
+  --board: #1b2227; --board-ink: #eef1f3; --board-muted: #8f98a0; --board-line: #2d363e;
+  --sel-bg: #eef1f3; --sel-ink: #0d1113;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 40px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: 2.25rem; line-height: 1;
+  letter-spacing: 0.01em; margin: 0; text-transform: uppercase;
+}
+.sub { color: var(--ink-2); margin: 6px 0 0; }
+.fecha { font-family: var(--font-display); font-size: var(--step-1); color: var(--ink-2); font-weight: 500; }
+.fecha b { color: var(--ink); font-weight: 600; }
+
+/* Selector de combustible */
+.selector { display: flex; flex-wrap: wrap; gap: 6px; }
+.selector button {
+  font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; letter-spacing: 0.03em;
+  text-transform: uppercase; padding: 8px 16px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--axis); background: var(--surface); color: var(--ink);
+}
+.selector button:hover { border-color: var(--ink-2); }
+.selector button[aria-checked="true"] { background: var(--sel-bg); color: var(--sel-ink); border-color: var(--sel-bg); }
+button:focus-visible, .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Cartel de precios */
+.board {
+  background: var(--board); color: var(--board-ink); border-radius: var(--radius);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+.board .cell { padding: 16px 20px; border-right: 1px solid var(--board-line); display: grid; gap: 2px; align-content: start; }
+.board .cell:last-child { border-right: 0; }
+.board .lbl { font-size: var(--step--1); color: var(--board-muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; }
+.board .val { font-family: var(--font-display); font-size: var(--step-3); font-weight: 600; line-height: 1.05; }
+.board .val small { font-size: var(--step-1); color: var(--board-muted); font-weight: 500; margin-left: 4px; }
+.board .note { font-size: var(--step--1); color: var(--board-muted); }
+@media (max-width: 720px) {
+  .board .cell { border-right: 0; border-bottom: 1px solid var(--board-line); }
+  .board .val { font-size: 2.25rem; }
+}
+
+/* Paneles */
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+.panel {
+  background: var(--surface); border-radius: var(--radius); box-shadow: 0 0 0 1px var(--ring);
+  padding: 18px 20px 20px; min-width: 0; display: grid; gap: 12px; align-content: start;
+}
+.span-12 { grid-column: span 12; } .span-7 { grid-column: span 7; } .span-5 { grid-column: span 5; }
+.span-6 { grid-column: span 6; }
+@media (max-width: 900px) { .span-7, .span-5, .span-6 { grid-column: span 12; } }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px 16px; }
+h2 { font-family: var(--font-display); font-size: var(--step-2); font-weight: 600; margin: 0; line-height: 1.1; text-wrap: balance; }
+.panel-desc { color: var(--ink-2); font-size: var(--step--1); margin: 2px 0 0; max-width: 65ch; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.chip {
+  font: inherit; font-size: var(--step--1); padding: 4px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--axis); background: transparent; color: var(--ink-2);
+}
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+svg text { font-family: var(--font-body); }
+.tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.lbl-ink { fill: var(--ink); font-size: 12px; }
+.lbl-ink2 { fill: var(--ink-2); font-size: 11px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--step--1); color: var(--ink-2); align-items: center; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ramp { display: inline-block; width: 120px; height: 8px; border-radius: 4px; vertical-align: 0;
+  background: linear-gradient(90deg, var(--cheap), var(--mid), var(--pricey)); margin: 0 6px; }
+
+/* Tablas */
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: var(--step--1); font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 6px 8px; border-bottom: 1px solid var(--axis); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+td.num, th.num { text-align: right; white-space: nowrap; }
+tr.sel th[scope="row"] { color: var(--ink); }
+.matrix td { text-align: center; border: 2px solid var(--surface); border-radius: 4px; }
+.matrix th[scope="row"] { font-weight: 500; color: var(--ink-2); }
+.matrix tr.sel th[scope="row"] { font-weight: 700; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.ranking { max-height: 520px; overflow-y: auto; }
+.ranking thead th { position: sticky; top: 0; background: var(--surface); }
+.muted { color: var(--muted); }
+.more { justify-self: start; }
+
+#tip {
+  position: fixed; z-index: 20; pointer-events: none; background: var(--surface); color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ring), 0 6px 20px rgba(0,0,0,0.14); border-radius: 8px;
+  padding: 8px 10px; font-size: var(--step--1); max-width: 260px; line-height: 1.35;
+}
+#tip b { font-weight: 600; }
+#tip .big { font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; }
+
+footer { color: var(--muted); font-size: var(--step--1); display: grid; gap: 4px; max-width: 90ch; }
+footer a { color: var(--ink-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .chart path.line { transition: d 0.2s; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Surtidor CABA</h1>
+      <p class="sub">Precios de combustibles en la Ciudad de Buenos Aires</p>
+    </div>
+    <div class="fecha" id="fecha"></div>
+  </header>
+
+  <div class="selector" role="radiogroup" aria-label="Combustible" id="selector"></div>
+
+  <section class="board" aria-label="Resumen de precios" id="board"></section>
+
+  <div class="grid">
+    <section class="panel span-7">
+      <div class="panel-head">
+        <div>
+          <h2>Evolución del precio</h2>
+          <p class="panel-desc">Mediana mensual de los precios informados por las estaciones, en pesos de cada momento.</p>
+        </div>
+        <div class="chips" role="group" aria-label="Período">
+          <button class="chip" data-rango="12" aria-pressed="false">12 meses</button>
+          <button class="chip" data-rango="36" aria-pressed="true">3 años</button>
+          <button class="chip" data-rango="0" aria-pressed="false">Desde 2017</button>
+          <button class="chip" id="log" aria-pressed="false" title="La escala logarítmica muestra el ritmo de aumento">Escala log.</button>
+        </div>
+      </div>
+      <div class="chart" id="linea"></div>
+    </section>
+    <section class="panel span-5">
+      <div class="panel-head">
+        <div>
+          <h2>Aumento por año</h2>
+          <p class="panel-desc">Precio mediano de cada año contra el del año anterior.</p>
+        </div>
+      </div>
+      <div class="chart" id="anual"></div>
+    </section>
+    <section class="panel span-5">
+      <div class="panel-head">
+        <div>
+          <h2>Precio por bandera</h2>
+          <p class="panel-desc">Promedio (punto) y rango entre la estación más barata y la más cara.</p>
+        </div>
+      </div>
+      <div class="chart" id="banderas"></div>
+    </section>
+    <section class="panel span-7">
+      <div class="panel-head">
+        <div>
+          <h2>Combustible por bandera</h2>
+          <p class="panel-desc">Precio promedio. El color compara cada bandera con la mediana de ese combustible.</p>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="matrix" id="matriz"></table></div>
+    </section>
+    <section class="panel span-6">
+      <div class="panel-head">
+        <div>
+          <h2>Mapa de estaciones</h2>
+          <p class="panel-desc">Cada punto es una estación con precio actualizado. El color compara su precio con la mediana de la ciudad.</p>
+        </div>
+      </div>
+      <div class="legend"><span>Más barata</span><span class="ramp" aria-hidden="true"></span><span>Más cara</span></div>
+      <div class="chart" id="mapa"></div>
+    </section>
+    <section class="panel span-6">
+      <div class="panel-head">
+        <div>
+          <h2>Dónde cargar más barato</h2>
+          <p class="panel-desc">Estaciones ordenadas por precio.</p>
+        </div>
+      </div>
+      <div class="table-wrap ranking"><table id="ranking"></table></div>
+      <button class="chip more" id="mas" aria-pressed="false"></button>
+    </section>
+    <section class="panel span-12">
+      <div class="panel-head">
+        <div>
+          <h2>Estaciones con precio al día</h2>
+          <p class="panel-desc">Muchas estaciones dejan de informar y su último precio queda congelado. Las que no actualizan hace más de 90 días no se usan en este tablero.</p>
+        </div>
+        <div class="legend">
+          <span><span class="sw" style="background:var(--accent)"></span>Al día</span>
+          <span><span class="sw" style="background:var(--stale)"></span>Sin actualizar</span>
+        </div>
+      </div>
+      <div class="chart" id="calidad"></div>
+    </section>
+  </div>
+
+  <footer>
+    <span>Fuente: Secretaría de Energía, <a href="http://datos.energia.gob.ar/dataset/precios-en-surtidor" target="_blank" rel="noopener">Precios en surtidor (Resolución 314/2016)</a>. Precios del horario diurno.</span>
+    <span>Se descartan los precios sin actualizar hace más de 90 días y los que se alejan más de 1,5 veces de la mediana.</span>
+  </footer>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const D = {"fecha":"2026-11-18","productos":[{"id":2,"nombre":"Nafta Súper","unidad":"litro"},{"id":3,"nombre":"Nafta Premium","unidad":"litro"},{"id":19,"nombre":"Gasoil Común","unidad":"litro"},{"id":21,"nombre":"Gasoil Premium","unidad":"litro"},{"id":6,"nombre":"GNC","unidad":"m³"}],"vigentes":{"2":{"mediana":2189.0,"min":2045.0,"max":2239.0,"estaciones":60,"banderas":[["YPF",2067.0,2045.0,2089.0,2],["PUMA",2123.0,2079.0,2161.0,5],["AXION",2178.0,2169.0,2189.0,24],["SHELL C.A.P.S.A.",2202.0,2169.0,2239.0,29]],"precios":[[1247,2199.0],[1458,2045.0],[1556,2147.0],[1819,2209.0],[2722,2199.0],[2798,2189.0],[2895,2179.0],[3559,2209.0],[3568,2199.0],[3570,2209.0],[3571,2209.0],[3575,2189.0],[3614,2209.0],[3708,2209.0],[3747,2199.0],[3759,2209.0],[3762,2209.0],[3765,2209.0],[3815,2199.0],[3818,2189.0],[3820,2239.0],[3821,2239.0],[3825,2209.0],[3828,2169.0],[4658,2185.0],[5264,2079.0],[6824,2189.0],[7218,2179.0],[7820,2199.0],[7944,2210.0],[8314,2089.0],[9168,2189.0],[9260,2179.0],[9261,2179.0],[9267,2179.0],[9269,2169.0],[9271,2189.0],[9277,2189.0],[9280,2169.0],[9282,2179.0],[9283,2179.0],[9293,2179.0],[9294,2169.0],[9296,2169.0],[9305,2179.0],[9309,2169.0],[9310,2169.0],[9311,2189.0],[9313,2189.0],[9314,2179.0],[9323,2179.0],[9324,2179.0],[9328,2189.0],[9329,2169.0],[9688,2099.0],[9709,2189.0],[9930,2161.0],[10704,2127.0],[11096,2199.0],[11428,2189.0]]},"3":{"mediana":2489.0,"min":2258.0,"max":2522.0,"estaciones":60,"banderas":[["YPF",2278.0,2258.0,2299.0,2],["PUMA",2431.0,2389.0,2456.0,5],["AXION",2475.0,2469.0,2489.0,24],["SHELL C.A.P.S.A.",2501.0,2429.0,2522.0,29]],"precios":[[1247,2499.0],[1458,2258.0],[1556,2445.0],[1819,2509.0],[2722,2499.0],[2798,2479.0],[2895,2469.0],[3559,2519.0],[3568,2499.0],[3570,2519.0],[3571,2519.0],[3575,2489.0],[3614,2519.0],[3708,2509.0],[3747,2499.0],[3759,2519.0],[3762,2509.0],[3765,2509.0],[3815,2499.0],[3818,2489.0],[3820,2519.0],[3821,2519.0],[3825,2519.0],[3828,2429.0],[4658,2490.0],[5264,2389.0],[6824,2490.0],[7218,2469.0],[7820,2499.0],[7944,2522.0],[8314,2299.0],[9168,2490.0],[9260,2469.0],[9261,2469.0],[9267,2469.0],[9269,2489.0],[9271,2489.0],[9277,2489.0],[9280,2469.0],[9282,2469.0],[9283,2469.0],[9293,2469.0],[9294,2469.0],[9296,2469.0],[9305,2469.0],[9309,2469.0],[9310,2469.0],[9311,2489.0],[9313,2489.0],[9314,2469.0],[9323,2469.0],[9324,2469.0],[9328,2489.0],[9329,2489.0],[9688,2419.0],[9709,2489.0],[9930,2456.0],[10704,2445.0],[11096,2499.0],[11428,2489.0]]},"19":{"mediana":2379.0,"min":2116.0,"max":2399.0,"estaciones":54,"banderas":[["YPF",2156.0,2116.0,2195.0,2],["PUMA",2301.0,2199.0,2348.0,4],["SHELL C.A.P.S.A.",2357.0,2244.0,2379.0,24],["AXION",2399.0,2389.0,2399.0,24]],"precios":[[1458,2116.0],[1556,2329.0],[1819,2369.0],[2722,2244.0],[2798,2325.0],[2895,2399.0],[3559,2379.0],[3568,2359.0],[3570,2379.0],[3571,2379.0],[3575,2349.0],[3614,2379.0],[3747,2359.0],[3759,2379.0],[3762,2369.0],[3765,2369.0],[3815,2359.0],[3820,2369.0],[3821,2369.0],[3825,2379.0],[3828,2359.0],[4658,2299.0],[5264,2199.0],[6824,2359.0],[7218,2389.0],[7944,2370.0],[8314,2195.0],[9260,2399.0],[9261,2399.0],[9267,2399.0],[9269,2399.0],[9271,2399.0],[9277,2399.0],[9280,2399.0],[9282,2399.0],[9283,2399.0],[9293,2399.0],[9294,2399.0],[9296,2399.0],[9305,2399.0],[9309,2399.0],[9310,2399.0],[9311,2399.0],[9313,2399.0],[9314,2399.0],[9323,2399.0],[9324,2399.0],[9328,2399.0],[9329,2399.0],[9709,2349.0],[9930,2348.0],[10704,2329.0],[11096,2359.0],[11428,2349.0]]},"21":{"mediana":2679.0,"min":2342.0,"max":2719.0,"estaciones":58,"banderas":[["YPF",2360.0,2342.0,2379.0,2],["PUMA",2617.0,2569.0,2654.0,3],["AXION",2665.0,2659.0,2679.0,24],["SHELL C.A.P.S.A.",2694.0,2609.0,2719.0,29]],"precios":[[1247,2699.0],[1458,2342.0],[1556,2628.0],[1819,2709.0],[2722,2689.0],[2798,2609.0],[2895,2659.0],[3559,2719.0],[3568,2699.0],[3570,2719.0],[3571,2719.0],[3575,2689.0],[3614,2719.0],[3708,2709.0],[3747,2699.0],[3759,2719.0],[3762,2709.0],[3765,2709.0],[3815,2699.0],[3818,2689.0],[3820,2719.0],[3821,2719.0],[3825,2719.0],[3828,2629.0],[4658,2625.0],[6824,2679.0],[7218,2659.0],[7820,2689.0],[7944,2702.0],[8314,2379.0],[9168,2679.0],[9260,2659.0],[9261,2659.0],[9267,2659.0],[9269,2679.0],[9271,2679.0],[9277,2679.0],[9280,2659.0],[9282,2659.0],[9283,2659.0],[9293,2659.0],[9294,2659.0],[9296,2659.0],[9305,2659.0],[9309,2659.0],[9310,2659.0],[9311,2679.0],[9313,2679.0],[9314,2659.0],[9323,2659.0],[9324,2659.0],[9328,2679.0],[9329,2679.0],[9688,2569.0],[9709,2689.0],[9930,2654.0],[11096,2699.0],[11428,2689.0]]},"6":{"mediana":694.0,"min":589.0,"max":799.0,"estaciones":22,"banderas":[["PUMA",668.0,589.0,789.0,3],["SHELL C.A.P.S.A.",687.0,640.0,719.0,4],["BLANCA",695.0,630.0,759.0,10],["YPF",709.0,680.0,750.0,4],["AXION",799.0,799.0,799.0,1]],"precios":[[152,719.0],[640,699.9],[782,669.0],[811,759.0],[1247,690.0],[1300,650.0],[1352,629.9],[1374,719.0],[1458,689.0],[2158,670.0],[2380,689.9],[2481,749.9],[2737,739.0],[3127,698.0],[3568,640.0],[4339,680.0],[5264,589.0],[7944,719.0],[9324,799.0],[9407,729.9],[9930,789.0],[10704,627.0]]}},"historico":{"2":[["2017-01",18.45,78],["2017-02",18.55,42],["2017-03",18.45,113],["2017-04",18.43,123],["2017-05",18.99,9],["2017-06",18.64,2],["2017-07",19.75,185],["2017-08",19.73,5],["2017-09",20.29,1],["2017-10",21.71,184],["2017-11",21.38,162],["2017-12",22.66,185],["2018-01",23.79,181],["2018-02",24.39,182],["2018-03",24.98,8],["2018-04",25.41,183],["2018-05",25.41,34],["2018-06",26.68,184],["2018-07",28.41,184],["2018-08",29.9,182],["2018-09",36.74,183],["2018-10",37.97,101],["2018-11",38.83,179],["2018-12",37.58,177],["2019-01",37.36,161],["2019-02",38.0,169],["2019-03",40.43,175],["2019-04",42.01,175],["2019-05",42.98,90],["2019-06",42.94,173],["2019-07",43.85,174],["2019-08",43.94,4],["2019-09",45.64,177],["2019-10",45.67,5],["2019-11",50.29,181],["2019-12",53.66,176],["2020-01",54.39,4],["2020-02",54.99,2],["2020-03",53.47,88],["2020-04",49.99,1],["2020-05",52.69,1],["2020-06",53.99,1],["2020-07",53.73,2],["2020-08",57.28,179],["2020-09",59.88,177],["2020-10",62.14,177],["2020-11",63.96,176],["2020-12",67.78,177],["2021-01",73.9,177],["2021-02",74.99,177],["2021-03",80.9,178],["2021-04",85.9,178],["2021-05",90.6,178],["2021-06",91.9,7],["2021-07",90.9,28],["2021-08",90.9,3],["2021-09",91.3,29],["2021-10",90.4,1],["2021-12",91.3,5],["2022-01",91.2,4],["2022-02",99.2,173],["2022-03",111.0,175],["2022-04",112.9,5],["2022-05",121.65,176],["2022-06",123.15,8],["2022-07",123.6,9],["2022-08",133.3,173],["2022-09",135.05,44],["2022-10",140.9,177],["2022-11",146.4,181],["2022-12",155.4,177],["2023-01",157.45,174],["2023-02",164.9,178],["2023-03",174.0,178],["2023-04",182.9,179],["2023-05",191.9,178],["2023-06",203.4,178],["2023-07",212.6,179],["2023-08",249.9,179],["2023-09",260.9,64],["2023-10",262.8,172],["2023-11",329.15,176],["2023-12",584.0,178],["2024-01",716.0,177],["2024-02",776.0,178],["2024-03",820.0,175],["2024-04",857.0,173],["2024-05",891.0,172],["2024-06",938.0,173],["2024-07",970.5,172],["2024-08",1017.0,173],["2024-09",1086.0,172],["2024-10",1075.0,164],["2024-11",1105.0,170],["2024-12",1135.0,169],["2025-01",1155.0,169],["2025-02",1179.0,167],["2025-03",1201.0,168],["2025-04",1222.0,172],["2025-05",1201.0,168],["2025-06",1269.0,165],["2025-07",1336.0,64],["2025-08",1399.0,88],["2025-09",1446.5,74],["2025-10",1480.0,71],["2025-11",1617.0,71],["2025-12",1665.0,66],["2026-01",1665.0,49],["2026-02",1699.0,64],["2026-03",2079.0,64],["2026-04",2089.0,9],["2026-05",2099.0,59],["2026-06",2115.0,7],["2026-07",2129.0,33],["2026-08",2119.0,26],["2026-09",2179.0,59],["2026-10",2189.0,30]],"3":[["2017-01",20.85,77],["2017-02",20.87,40],["2017-03",20.85,111],["2017-04",20.83,123],["2017-05",21.31,10],["2017-06",20.83,3],["2017-07",22.33,182],["2017-08",22.88,2],["2017-10",24.99,180],["2017-11",24.67,162],["2017-12",26.15,182],["2018-01",27.66,178],["2018-02",28.49,180],["2018-03",28.52,6],["2018-04",29.7,179],["2018-05",29.98,34],["2018-06",31.35,181],["2018-07",34.25,180],["2018-08",36.25,180],["2018-09",43.47,180],["2018-10",43.99,95],["2018-11",45.28,176],["2018-12",43.98,177],["2019-01",42.99,127],["2019-02",43.9,166],["2019-03",46.65,173],["2019-04",48.47,173],["2019-05",49.27,85],["2019-06",49.69,171],["2019-07",50.78,174],["2019-08",50.23,3],["2019-09",52.92,175],["2019-10",52.93,4],["2019-11",58.19,179],["2019-12",61.85,174],["2020-01",62.83,4],["2020-02",63.39,3],["2020-03",61.94,147],["2020-04",57.89,1],["2020-05",61.19,1],["2020-06",62.54,1],["2020-07",62.54,3],["2020-08",65.86,177],["2020-09",68.97,175],["2020-10",71.94,175],["2020-11",74.35,175],["2020-12",78.29,175],["2021-01",85.44,175],["2021-02",86.5,175],["2021-03",93.8,175],["2021-04",99.9,177],["2021-05",105.8,176],["2021-06",106.9,7],["2021-07",105.8,29],["2021-08",105.8,4],["2021-09",106.4,28],["2021-10",104.8,1],["2021-11",102.8,1],["2021-12",106.2,3],["2022-01",107.9,1],["2022-02",118.0,170],["2022-03",134.1,173],["2022-04",135.9,4],["2022-05",148.8,175],["2022-06",149.3,8],["2022-07",150.4,6],["2022-08",163.5,171],["2022-09",165.9,17],["2022-10",173.25,176],["2022-11",182.9,178],["2022-12",191.2,175],["2023-01",199.1,174],["2023-02",210.9,177],["2023-03",220.6,178],["2023-04",231.9,178],["2023-05",241.2,177],["2023-06",258.3,177],["2023-07",269.9,178],["2023-08",317.2,178],["2023-09",331.8,61],["2023-10",334.8,171],["2023-11",418.0,175],["2023-12",706.0,177],["2024-01",890.0,175],["2024-02",959.0,177],["2024-03",1018.0,175],["2024-04",1066.0,174],["2024-05",1109.0,171],["2024-06",1156.0,173],["2024-07",1202.0,172],["2024-08",1265.0,173],["2024-09",1349.0,172],["2024-10",1336.0,165],["2024-11",1373.0,171],["2024-12",1398.0,168],["2025-01",1437.0,169],["2025-02",1452.0,165],["2025-03",1480.0,167],["2025-04",1513.0,172],["2025-05",1436.0,168],["2025-06",1519.0,165],["2025-07",1599.0,68],["2025-08",1691.0,88],["2025-09",1740.0,75],["2025-10",1784.5,70],["2025-11",1892.0,71],["2025-12",1963.0,66],["2026-01",1941.0,41],["2026-02",1986.0,65],["2026-03",2359.0,65],["2026-04",2379.0,10],["2026-05",2409.5,60],["2026-06",2413.0,6],["2026-07",2429.0,24],["2026-08",2399.0,20],["2026-09",2489.0,59],["2026-10",2499.0,16]],"19":[["2017-01",16.78,71],["2017-02",16.93,40],["2017-03",16.78,104],["2017-04",16.34,159],["2017-05",16.82,8],["2017-06",16.55,4],["2017-07",17.32,170],["2017-08",18.26,3],["2017-09",18.29,1],["2017-10",18.88,169],["2017-11",19.62,12],["2017-12",19.99,170],["2018-01",20.99,165],["2018-02",21.52,166],["2018-03",22.13,6],["2018-04",22.27,167],["2018-05",22.56,34],["2018-06",23.3,166],["2018-07",24.74,168],["2018-08",26.24,168],["2018-09",32.54,167],["2018-10",34.4,61],["2018-11",34.73,164],["2018-12",35.19,160],["2019-01",34.59,147],["2019-02",35.88,157],["2019-03",37.94,161],["2019-04",39.65,160],["2019-05",41.51,80],["2019-06",40.98,159],["2019-07",41.88,163],["2019-08",42.94,3],["2019-09",43.56,163],["2019-10",44.64,4],["2019-11",47.99,169],["2019-12",51.02,162],["2020-01",51.48,4],["2020-02",51.49,1],["2020-03",53.72,2],["2020-05",49.89,1],["2020-06",51.99,1],["2020-07",51.99,1],["2020-08",54.06,164],["2020-09",56.66,163],["2020-10",58.96,166],["2020-11",60.65,163],["2020-12",63.11,164],["2021-01",68.4,165],["2021-02",71.75,166],["2021-03",76.9,168],["2021-04",81.56,166],["2021-05",85.9,168],["2021-06",86.15,6],["2021-07",87.9,2],["2021-08",84.9,1],["2021-09",89.4,3],["2021-10",90.5,1],["2021-11",91.0,1],["2021-12",85.9,3],["2022-01",89.1,3],["2022-02",94.7,161],["2022-03",105.6,164],["2022-04",111.9,8],["2022-05",118.0,163],["2022-06",133.0,163],["2022-07",138.3,35],["2022-08",145.4,161],["2022-09",148.5,39],["2022-10",153.35,164],["2022-11",164.0,166],["2022-12",171.95,162],["2023-01",174.5,160],["2023-02",180.9,165],["2023-03",189.6,164],["2023-04",204.6,165],["2023-05",211.4,164],["2023-06",226.6,163],["2023-07",234.8,164],["2023-08",279.2,165],["2023-09",297.8,60],["2023-10",299.0,157],["2023-11",344.0,161],["2023-12",619.8,163],["2024-01",765.0,160],["2024-02",826.0,162],["2024-03",868.0,161],["2024-04",904.0,160],["2024-05",935.0,156],["2024-06",963.0,156],["2024-07",1017.5,156],["2024-08",1057.0,158],["2024-09",1099.0,157],["2024-10",1077.0,151],["2024-11",1112.5,156],["2024-12",1128.0,153],["2025-01",1149.0,153],["2025-02",1170.0,153],["2025-03",1196.0,152],["2025-04",1221.0,155],["2025-05",1190.0,151],["2025-06",1195.0,150],["2025-07",1385.0,57],["2025-08",1448.0,75],["2025-09",1475.0,65],["2025-10",1509.0,60],["2025-11",1614.0,63],["2025-12",1683.0,59],["2026-01",1728.0,33],["2026-02",1760.0,58],["2026-03",2129.0,57],["2026-04",2139.0,8],["2026-05",2185.5,52],["2026-06",2180.0,5],["2026-07",2199.0,23],["2026-08",2199.0,28],["2026-09",2319.0,53],["2026-10",2369.0,42]],"21":[["2017-01",19.32,72],["2017-02",19.33,37],["2017-03",19.28,106],["2017-04",18.78,162],["2017-05",19.68,8],["2017-06",19.59,2],["2017-07",19.9,175],["2017-08",19.75,1],["2017-09",21.51,1],["2017-10",21.87,176],["2017-11",22.54,8],["2017-12",23.18,177],["2018-01",24.54,173],["2018-02",25.37,174],["2018-03",25.37,6],["2018-04",26.47,174],["2018-05",26.47,31],["2018-06",27.46,173],["2018-07",30.01,174],["2018-08",31.79,174],["2018-09",38.51,174],["2018-10",39.98,89],["2018-11",41.17,169],["2018-12",41.98,170],["2019-01",40.59,119],["2019-02",41.98,164],["2019-03",44.4,168],["2019-04",46.4,169],["2019-05",47.98,83],["2019-06",47.22,121],["2019-07",48.72,166],["2019-08",47.91,4],["2019-09",50.66,169],["2019-10",50.4,4],["2019-11",55.24,173],["2019-12",58.97,168],["2020-01",60.13,3],["2020-03",58.69,3],["2020-04",57.89,1],["2020-06",59.39,1],["2020-07",59.39,1],["2020-08",62.85,175],["2020-09",65.83,172],["2020-10",68.39,172],["2020-11",70.4,173],["2020-12",74.8,172],["2021-01",81.36,172],["2021-02",83.3,172],["2021-03",89.9,172],["2021-04",95.9,175],["2021-05",101.0,173],["2021-06",100.9,8],["2021-07",100.9,29],["2021-08",100.9,3],["2021-09",101.4,26],["2021-11",97.9,1],["2021-12",100.7,2],["2022-02",114.75,166],["2022-03",130.0,169],["2022-04",133.9,9],["2022-05",147.4,171],["2022-06",175.0,171],["2022-07",176.8,32],["2022-08",188.3,168],["2022-09",193.1,10],["2022-10",201.5,172],["2022-11",215.6,175],["2022-12",225.3,171],["2023-01",239.5,171],["2023-02",251.2,173],["2023-03",263.8,174],["2023-04",274.4,175],["2023-05",283.8,174],["2023-06",292.3,174],["2023-07",305.5,174],["2023-08",359.1,174],["2023-09",370.3,61],["2023-10",381.6,168],["2023-11",470.0,171],["2023-12",775.0,173],["2024-01",956.0,171],["2024-02",1018.0,174],["2024-03",1094.0,171],["2024-04",1145.0,169],["2024-05",1191.0,167],["2024-06",1222.0,167],["2024-07",1270.0,168],["2024-08",1327.5,170],["2024-09",1369.0,167],["2024-10",1348.0,161],["2024-11",1386.0,167],["2024-12",1403.0,164],["2025-01",1440.0,165],["2025-02",1460.0,163],["2025-03",1492.0,165],["2025-04",1522.5,168],["2025-05",1409.0,165],["2025-06",1503.5,160],["2025-07",1599.0,68],["2025-08",1656.0,85],["2025-09",1699.0,71],["2025-10",1735.0,67],["2025-11",1861.0,68],["2025-12",1919.0,64],["2026-01",1929.0,53],["2026-02",1993.0,63],["2026-03",2439.0,62],["2026-04",2449.0,9],["2026-05",2469.0,57],["2026-06",2489.0,6],["2026-07",2499.0,25],["2026-08",2489.0,27],["2026-09",2599.0,57],["2026-10",2679.0,54]],"6":[["2017-01",8.99,21],["2017-02",8.85,19],["2017-03",8.99,67],["2017-04",9.89,91],["2017-05",9.4,22],["2017-06",9.39,13],["2017-07",9.0,19],["2017-08",9.46,12],["2017-09",9.59,3],["2017-10",8.5,5],["2017-11",9.32,10],["2017-12",10.0,79],["2018-01",10.13,34],["2018-02",10.07,33],["2018-03",10.49,28],["2018-04",11.99,93],["2018-05",12.14,24],["2018-06",12.49,23],["2018-07",12.72,37],["2018-08",12.49,31],["2018-09",12.99,44],["2018-10",14.29,87],["2018-11",14.29,25],["2018-12",15.99,91],["2019-01",16.32,4],["2019-02",16.44,28],["2019-03",16.49,21],["2019-04",16.99,70],["2019-05",18.0,71],["2019-06",18.29,39],["2019-07",18.74,22],["2019-08",18.99,35],["2019-09",19.24,8],["2019-10",18.99,26],["2019-11",19.99,51],["2019-12",19.99,42],["2020-01",20.29,10],["2020-02",20.79,10],["2020-03",20.99,7],["2020-04",20.99,3],["2020-05",20.22,6],["2020-06",17.99,4],["2020-07",20.3,5],["2020-08",21.99,28],["2020-09",20.99,19],["2020-10",21.45,25],["2020-11",21.99,40],["2020-12",21.99,37],["2021-01",22.99,51],["2021-02",22.99,54],["2021-03",24.9,72],["2021-04",25.99,81],["2021-05",34.0,78],["2021-06",35.9,41],["2021-07",36.99,17],["2021-08",36.59,62],["2021-09",37.45,15],["2021-10",37.5,20],["2021-11",39.5,46],["2021-12",38.5,39],["2022-01",39.8,21],["2022-02",41.99,44],["2022-03",42.0,81],["2022-04",43.99,62],["2022-05",49.9,81],["2022-06",50.9,53],["2022-07",51.99,51],["2022-08",55.0,84],["2022-09",55.45,42],["2022-10",58.49,54],["2022-11",62.45,80],["2022-12",63.99,46],["2023-01",66.94,48],["2023-02",69.0,60],["2023-03",72.5,67],["2023-04",74.9,63],["2023-05",79.9,74],["2023-06",84.44,66],["2023-07",86.99,63],["2023-08",99.99,86],["2023-09",106.9,57],["2023-10",114.9,68],["2023-11",125.0,83],["2023-12",190.0,78],["2024-01",239.0,79],["2024-02",328.9,84],["2024-03",337.0,62],["2024-04",389.0,78],["2024-05",420.0,79],["2024-06",429.0,26],["2024-07",419.0,20],["2024-08",459.0,61],["2024-09",449.0,13],["2024-10",449.0,13],["2024-11",460.0,36],["2024-12",469.0,37],["2025-01",479.0,31],["2025-02",479.95,42],["2025-03",499.0,23],["2025-04",499.0,33],["2025-05",499.5,12],["2025-06",529.0,11],["2025-07",490.0,13],["2025-08",509.0,13],["2025-09",524.45,24],["2025-10",529.0,29],["2025-11",550.0,31],["2025-12",569.0,33],["2026-01",574.45,14],["2026-02",579.9,21],["2026-03",609.0,33],["2026-04",605.0,18],["2026-05",654.45,26],["2026-06",659.99,19],["2026-07",649.0,19],["2026-08",669.9,21],["2026-09",689.0,9],["2026-10",719.0,9]]},"anual":{"2":[[2018,41.7,false],[2019,49.6,false],[2020,42.6,false],[2021,32.4,false],[2022,63.9,false],[2023,52.5,false],[2024,362.4,false],[2025,31.7,false],[2026,67.9,true]],"3":[[2018,46.1,false],[2019,45.9,false],[2020,42.4,false],[2021,33.2,false],[2022,72.5,false],[2023,60.6,false],[2024,345.2,false],[2025,29.3,false],[2026,57.3,true]],"19":[[2018,42.5,false],[2019,66.8,false],[2020,42.6,false],[2021,32.5,false],[2022,76.2,false],[2023,64.7,false],[2024,349.0,false],[2025,26.0,false],[2026,70.5,true]],"21":[[2018,51.3,false],[2019,58.4,false],[2020,42.3,false],[2021,33.3,false],[2022,100.2,false],[2023,63.1,false],[2024,319.3,false],[2025,19.5,false],[2026,65.5,true]],"6":[[2018,37.1,false],[2019,39.6,false],[2020,19.2,false],[2021,56.2,false],[2022,55.2,false],[2023,71.2,false],[2024,337.1,false],[2025,28.5,false],[2026,26.0,true]]},"calidad":{"2":[["AXION",24,7],["BLANCA",0,8],["DAPSA S.A.",0,1],["GULF",0,2],["PUMA",5,3],["SHELL C.A.P.S.A.",29,29],["VOY",0,1],["YPF",2,73]],"3":[["AXION",24,7],["BLANCA",0,6],["DAPSA S.A.",0,1],["GULF",0,2],["PUMA",5,3],["SHELL C.A.P.S.A.",29,29],["VOY",0,1],["YPF",2,73]],"19":[["AXION",24,7],["BLANCA",0,8],["DAPSA S.A.",0,1],["GULF",0,2],["PUMA",4,2],["SHELL C.A.P.S.A.",24,30],["YPF",2,71]],"21":[["AXION",24,7],["BLANCA",0,5],["DAPSA S.A.",0,1],["GULF",0,2],["PUMA",3,4],["SHELL C.A.P.S.A.",29,29],["VOY",0,1],["YPF",2,72]],"6":[["AXION",1,11],["BLANCA",10,28],["GULF",0,1],["PUMA",3,2],["SHELL C.A.P.S.A.",4,10],["VOY",0,1],["YPF",4,20]]},"estaciones":{"152":["PROINCO SA","AV. LA PLATA 901","YPF",-34.62599,-58.4272],"640":["RUTA AL OESTE SRL","AV JUAN B JUSTO 8490","SHELL C.A.P.S.A.",-34.63467,-58.50788],"782":["GASYDIN S.A.","AV. INDEPENDENCIA 853","BLANCA",-34.61736,-58.37819],"811":["ALKUSAN S.R.L.","ALBERTI 1868","BLANCA",-34.63182,-58.39878],"1247":["ESTACIÓN DE SERVICIO LASCANO 2000 SA","NAZCA 2502","SHELL C.A.P.S.A.",-34.60682,-58.4855],"1300":["PETRUGAS S.A.","BARTOLOME MITRE 3595-3599","BLANCA",-34.6094,-58.41722],"1352":["REGENCAR S.A.","ALMAFUERTE 407","BLANCA",-34.64289,-58.41339],"1374":["GASING S.A.","SARMIENTO 3412","BLANCA",-34.60622,-58.41396],"1458":["SOLMAY S.R.L","AV. JUAN BAUTISTA ALBERDI 4402","YPF",-34.6415,-58.48784],"1556":["BEIZAMA S.A.","EMILIO CASTRO 7006","PUMA",-34.65293,-58.51714],"1819":["ROJO Y AMARILLO S.R.L.","A.THOMAS 2010","SHELL C.A.P.S.A.",-34.57865,-58.47006],"2158":["AQUI GAS S.A.","ESTADO DE ISRAEL 4361","BLANCA",-34.59809,-58.4275],"2380":["GAS Y GAS S.A","THAMES 448","BLANCA",-34.59588,-58.44419],"2481":["SERVINORTE S.A.","PARAGUAY 1676 Y ARTURO CAPDEVILA","YPF",-34.59864,-58.39056],"2722":["Juan B. Justo 1333 S. A.","AV. JUAN B. JUSTO 1333","SHELL C.A.P.S.A.",-34.58444,-58.43386],"2737":["LA BAHIA SA","AV CABILDO 4899","BLANCA",-34.53995,-58.47467],"2798":["ROAL SRL","MARIANO ACOSTA 1195","SHELL C.A.P.S.A.",-34.64372,-58.47025],"2895":["ESTADÍAS Y SERVICIOS SA","ALMAFUERTE 187","AXION",-34.64053,-58.41252],"3127":["SALFACO S.A.","LIMA 1097","BLANCA",-34.6207,-58.38164],"3559":["DEHEZA S.A.I.C.F.I","AV. FIGUEROA ALCORTA 3099","SHELL C.A.P.S.A.",-34.5796,-58.40003],"3568":["DEHEZA S.A.I.C.F.I.","AV. CORRIENTES 6535","SHELL C.A.P.S.A.",-34.58867,-58.45049],"3570":["DEHEZA S.A.I.C.I.F.I.","LIBERTADOR 550","SHELL C.A.P.S.A.",-34.58929,-58.38142],"3571":["DEHEZA S.A.I.C.F.I.","AUT. ILLIA ENTRE 7 Y PEAJE","SHELL C.A.P.S.A.",-34.57637,-58.39094],"3575":["DEHEZA S.A.C.I.F.I","24 DE NOVIEMBRE E INDEPENDENCIA","SHELL C.A.P.S.A.",-34.62022,-58.41101],"3614":["DEHEZA S.A.I.C.F.I.","AV. LIBERTADOR 7920","SHELL C.A.P.S.A.",-34.54189,-58.46306],"3708":["DEHEZA S.A.I.C.F.I.","LINCOLN 3999","SHELL C.A.P.S.A.",-34.59948,-58.51027],"3747":["ESTACION LIMA S.R.L.","Lima 835","SHELL C.A.P.S.A.",-34.61806,-58.38177],"3759":["DEHEZA S.A.I.C.F.I.","AV. FIGUEROA ALCORTA 7786","SHELL C.A.P.S.A.",-34.54651,-58.45193],"3762":["DEHEZA S.A.I.C.F.I.","AV. CRAMER 1691","SHELL C.A.P.S.A.",-34.56886,-58.45737],"3765":["DEHEZA S.A.I.C.F.I.","AV. CORDOBA 3710","SHELL C.A.P.S.A.",-34.59795,-58.41914],"3815":["DEHEZA S.A.I.C.F.I.","AV. PASEO COLON 849","SHELL C.A.P.S.A.",-34.61808,-58.36968],"3818":["DEHEZA S.A.I.C.I.F.I.","MAZA 391/97","SHELL C.A.P.S.A.",-34.61552,-58.41599],"3820":["DEHEZA S.A.I.C.I.F.I.","AV. GRAL. PAZ 5400- MANO PROVINCIA.","SHELL C.A.P.S.A.",-34.55919,-58.5049],"3821":["DEHEZA S.A.I.C.I.F.I.","AV. GRAL. PAZ 5500- MANO CAPITAL.","SHELL C.A.P.S.A.",-34.56034,-58.50486],"3825":["DEHEZA S.A.I.C.F.I.","AV. CABILDO 4701","SHELL C.A.P.S.A.",-34.54138,-58.47375],"3828":["DEHEZA S.A.I.C.F.I.","Av.Diaz Velez 4368","SHELL C.A.P.S.A.",-34.60891,-58.42901],"4339":["CID GAS SA","AV. GAONA 1501","YPF",-34.60938,-58.45014],"4658":["SAN JORGE S.A.","AV JUAN B. JUSTO Nº 9091","SHELL C.A.P.S.A.",-34.63293,-58.51675],"5264":["EVANGELISTA E HIJOS S.A.","AV. LACARRA 1729","PUMA",-34.65089,-58.46788],"6824":["CARACAS COMBUSTIBLE SRL","AV. GAONA 2886 Y CARACAS","SHELL C.A.P.S.A.",-34.61684,-58.46641],"7218":["TECNOLOGIA D´ATRI SRL","BRASIL 2984","AXION",-34.63377,-58.40586],"7820":["YAPAY NEASA S.R.L.","AV. CORRIENTES N° 3101","SHELL C.A.P.S.A.",-34.60393,-58.40905],"7944":["MONTES DE OCA 1885 S.R.L.","MONTES DE OCA 1885","SHELL C.A.P.S.A.",-34.64914,-58.37308],"8314":["PROYECTOS SUSTENTABLES S.A.","LISANDRO DE LA TORRE 2179","YPF",-34.66008,-58.50346],"9168":["ASAMUL S.R.L.","AV SAN MARTIN 3500","SHELL C.A.P.S.A.",-34.60126,-58.47218],"9260":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Emilio Castro 6512 (esq. Cafayate)","AXION",-34.65087,-58.5127],"9261":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Gral. Paz 525 (esq. Cuevas)","AXION",-34.64493,-58.52956],"9267":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","AV. F. Beiró 5501 esq. Moliere","AXION",-34.61577,-58.52772],"9269":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Monroe 3078 (esq. Balbin)","AXION",-34.5622,-58.46607],"9271":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Libertador 2587 (esq. J. Salguero)","AXION",-34.57867,-58.40656],"9277":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Mosconi 2500 (esq. J.G. de Artigas)","AXION",-34.58351,-58.4973],"9280":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Gaona 2399 (esq Trelles)","AXION",-34.61422,-58.46062],"9282":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Cruz 1501 (esq. Centenera)","AXION",-34.64796,-58.42886],"9283":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av Los Incas 3550","AXION",-34.57509,-58.46287],"9293":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av.Cordoba 5657 (esq. Bonpland)","AXION",-34.58674,-58.44102],"9294":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Jujuy 164/196 (esq. Alsina)","AXION",-34.61214,-58.40535],"9296":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","San Martín 1521 (esq. Luis Viale)","AXION",-34.60621,-58.45083],"9305":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","J. B. Justo 8005 (esq. Lope De Vega)","AXION",-34.63214,-58.5015],"9309":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. La Plata 575 (esq. Alberdi)","AXION",-34.62194,-58.42807],"9310":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Rivadavia 3199 (esq. Anchorena)","AXION",-34.61029,-58.41152],"9311":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Triunvirato 5878 (esq. Av. Crisólogo Larralde)","AXION",-34.56384,-58.4966],"9313":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Congreso 4801 (esq. Galvan)","AXION",-34.56783,-58.48691],"9314":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Rivadavia 8201/31 (esq. Joaquin V. Gonzalez)","AXION",-34.63288,-58.47931],"9323":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Autopista Gral. Paz 11200 (esq. Humaitá)","AXION",-34.64653,-58.52882],"9324":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Juan de Garay 1302 (esq. Santiago del Estero)","AXION",-34.62715,-58.38458],"9328":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Las Heras 2499 (esq. Galileo)","AXION",-34.58598,-58.3987],"9329":["PAN AMERICAN ENERGY LLC, SUCURSAL ARGENTINA","Av. Cabildo 685/89/90/95 (esq. Olleros)","AXION",-34.57031,-58.44373],"9407":["GNC DEVOTO S.R.L.","Coronel Ramon Lista 5034","BLANCA",-34.61157,-58.52077],"9688":["ESTACION DE SERVICIOS SANTA TERESITA","AV. EVA PERON 3668","PUMA",-34.64604,-58.46665],"9709":["ESTACION DE SERVICIO ALCOVER SRL","AV.  EVA PERON 7460","SHELL C.A.P.S.A.",-34.67396,-58.50122],"9930":["REFINERIA BAHIA BLANCA S.A.U.","VELEZ SARFIELD 522 0 ESQ. CORTEJARENA","PUMA",-34.64086,-58.3896],"10704":["DTP SA","AV. RIVADAVIA 10984","PUMA",-34.63931,-58.5186],"11096":["DEHEZA S.A.I.C.F.E.I","AU. DELLEPIANE 4187 (MANO PROVINCIA)","SHELL C.A.P.S.A.",-34.65794,-58.47083],"11428":["VICINI COMBUSTIBLES S.A.","AVENIDA DIRECTORIO 5698","SHELL C.A.P.S.A.",-34.65548,-58.49629]}};
+
+const NS = "http://www.w3.org/2000/svg";
+const peso = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
+const peso2 = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 });
+const num = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
+const pct = v => (v > 0 ? "+" : "") + num.format(v) + "%";
+const fmtPrecio = v => v < 100 ? peso2.format(v) : peso.format(v);
+const mesLargo = new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric" });
+const mesCorto = new Intl.DateTimeFormat("es-AR", { month: "short", year: "numeric" });
+const aFecha = ym => { const [y, m] = ym.split("-").map(Number); return new Date(y, m - 1, 1); };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+let estado = { prod: String(D.productos[0].id), rango: 36, log: false, todas: false };
+try {
+  const g = JSON.parse(localStorage.getItem("surtidor-caba") || "{}");
+  if (g.prod && D.vigentes[g.prod]) estado.prod = g.prod;
+} catch (e) {}
+
+function el(tag, attrs = {}, parent) {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+function svgBase(cont, w, h) {
+  cont.innerHTML = "";
+  return el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: "img" }, cont);
+}
+function ticks(min, max, count) {
+  const span = max - min || 1;
+  let step = Math.pow(10, Math.floor(Math.log10(span / count)));
+  const err = span / count / step;
+  if (err >= 7.5) step *= 10; else if (err >= 3.5) step *= 5; else if (err >= 1.5) step *= 2;
+  const out = [];
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+function hexRgb(h) { const n = parseInt(h.replace("#", ""), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+function mezcla(a, b, t) {
+  const A = hexRgb(a), B = hexRgb(b);
+  return "rgb(" + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(",") + ")";
+}
+// Color divergente según desvío respecto de la mediana (±6% satura)
+function colorDesvio(d) {
+  const t = Math.max(-1, Math.min(1, d / 0.06));
+  return t < 0 ? mezcla(css("--mid"), css("--cheap"), -t) : mezcla(css("--mid"), css("--pricey"), t);
+}
+function tinteDesvio(d) {
+  const t = Math.max(-1, Math.min(1, d / 0.08)) * 0.55;
+  return t < 0 ? mezcla(css("--surface"), css("--tint-cheap"), -t) : mezcla(css("--surface"), css("--tint-pricey"), t);
+}
+
+const tip = document.getElementById("tip");
+function mostrarTip(html, x, y) {
+  tip.innerHTML = html; tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  let left = x + 14, top = y + 14;
+  if (left + r.width > innerWidth - 8) left = x - r.width - 14;
+  if (top + r.height > innerHeight - 8) top = y - r.height - 14;
+  tip.style.left = Math.max(8, left) + "px"; tip.style.top = Math.max(8, top) + "px";
+}
+const ocultarTip = () => { tip.hidden = true; };
+
+const prodActual = () => D.productos.find(p => String(p.id) === estado.prod);
+
+/* ---------- Encabezado, selector y cartel ---------- */
+function renderSelector() {
+  const s = document.getElementById("selector");
+  s.innerHTML = "";
+  D.productos.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = p.nombre; b.setAttribute("role", "radio");
+    b.setAttribute("aria-checked", String(p.id) === estado.prod);
+    b.onclick = () => { estado.prod = String(p.id); estado.todas = false; guardar(); renderTodo(); };
+    s.appendChild(b);
+  });
+}
+function guardar() { try { localStorage.setItem("surtidor-caba", JSON.stringify({ prod: estado.prod })); } catch (e) {} }
+
+function variaciones() {
+  const h = D.historico[estado.prod];
+  const ult = h[h.length - 1], idx = new Map(h.map(r => [r[0], r[1]]));
+  const f = aFecha(ult[0]);
+  const ym = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  const ant = idx.get(ym(new Date(f.getFullYear(), f.getMonth() - 1, 1)));
+  const anio = idx.get(ym(new Date(f.getFullYear() - 1, f.getMonth(), 1)));
+  return {
+    mes: mesLargo.format(f),
+    mensual: ant ? (ult[1] / ant - 1) * 100 : null,
+    interanual: anio ? (ult[1] / anio - 1) * 100 : null,
+  };
+}
+
+function renderBoard() {
+  const v = D.vigentes[estado.prod], p = prodActual(), va = variaciones();
+  const u = `<small>/${p.unidad}</small>`;
+  const cel = (lbl, val, note) => `<div class="cell"><span class="lbl">${lbl}</span><span class="val">${val}</span>${note ? `<span class="note">${note}</span>` : ""}</div>`;
+  document.getElementById("board").innerHTML =
+    cel("Precio mediano", peso.format(v.mediana) + u, p.nombre) +
+    cel("Más barato", peso.format(v.min) + u) +
+    cel("Más caro", peso.format(v.max) + u) +
+    cel("Estaciones al día", v.estaciones, "con precio actualizado") +
+    cel("Último mes", va.mensual == null ? "—" : pct(va.mensual), "vs mes anterior · " + va.mes) +
+    cel("En un año", va.interanual == null ? "—" : pct(va.interanual), "vs mismo mes de " + (aFecha(D.historico[estado.prod].slice(-1)[0][0]).getFullYear() - 1));
+}
+
+/* ---------- Evolución (líneas) ---------- */
+function renderLinea() {
+  const cont = document.getElementById("linea");
+  let h = D.historico[estado.prod];
+  if (estado.rango) h = h.slice(-estado.rango);
+  const W = cont.clientWidth, H = W < 500 ? 230 : 280, m = { l: 62, r: 18, t: 14, b: 28 };
+  const svg = svgBase(cont, W, H);
+  svg.setAttribute("aria-label", "Evolución del precio mediano mensual");
+  const xs = h.map(r => aFecha(r[0]).getTime()), vs = h.map(r => r[1]);
+  const x0 = xs[0], x1 = xs[xs.length - 1];
+  const X = t => m.l + (t - x0) / (x1 - x0 || 1) * (W - m.l - m.r);
+  let Y, yt;
+  if (estado.log) {
+    const lo = Math.pow(10, Math.floor(Math.log10(Math.min(...vs)))), hi = Math.pow(10, Math.ceil(Math.log10(Math.max(...vs))));
+    Y = v => H - m.b - (Math.log10(v) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo)) * (H - m.t - m.b);
+    yt = [];
+    for (let e = Math.log10(lo); e <= Math.log10(hi); e++) [1, 2, 5].forEach(k => { const v = k * Math.pow(10, e); if (v >= lo && v <= hi) yt.push(v); });
+  } else {
+    const max = Math.max(...vs) * 1.08, min = estado.rango ? Math.min(...vs) * 0.9 : 0;
+    yt = ticks(min, max, 5);
+    const lo = min, hi = max;
+    Y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
+  }
+  yt.forEach(v => {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--grid"), "stroke-width": 1 }, svg);
+    el("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end", class: "tick" }, svg).textContent = fmtPrecio(v);
+  });
+  // Eje X: años o meses
+  const yearsSpan = (x1 - x0) / (365.25 * 864e5);
+  const xt = [];
+  if (yearsSpan > 2) {
+    const paso = yearsSpan > 6 ? 2 : 1;
+    for (let y = new Date(x0).getFullYear() + 1; y <= new Date(x1).getFullYear(); y += paso) xt.push([new Date(y, 0, 1).getTime(), String(y)]);
+  } else {
+    h.forEach((r, i) => { if (i % 3 === 0) xt.push([xs[i], mesCorto.format(aFecha(r[0]))]); });
+  }
+  xt.forEach(([t, s]) => {
+    el("line", { x1: X(t), x2: X(t), y1: H - m.b, y2: H - m.b + 4, stroke: css("--axis") }, svg);
+    el("text", { x: X(t), y: H - m.b + 17, "text-anchor": "middle", class: "tick" }, svg).textContent = s;
+  });
+  el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: css("--axis") }, svg);
+
+  const pts = h.map((r, i) => [X(xs[i]), Y(vs[i])]);
+  const dLine = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join("");
+  const defs = el("defs", {}, svg), gid = "g" + Math.random().toString(36).slice(2, 7);
+  const grad = el("linearGradient", { id: gid, x1: 0, x2: 0, y1: 0, y2: 1 }, defs);
+  el("stop", { offset: "0", "stop-color": css("--accent"), "stop-opacity": 0.18 }, grad);
+  el("stop", { offset: "1", "stop-color": css("--accent"), "stop-opacity": 0 }, grad);
+  el("path", { d: dLine + `L${pts[pts.length - 1][0]},${H - m.b}L${pts[0][0]},${H - m.b}Z`, fill: `url(#${gid})` }, svg);
+  el("path", { d: dLine, fill: "none", stroke: css("--accent"), "stroke-width": 2, "stroke-linejoin": "round", class: "line" }, svg);
+  const last = pts[pts.length - 1];
+  el("circle", { cx: last[0], cy: last[1], r: 4, fill: css("--accent"), stroke: css("--surface"), "stroke-width": 2 }, svg);
+
+  const cross = el("line", { y1: m.t, y2: H - m.b, stroke: css("--axis"), "stroke-dasharray": "3 3", visibility: "hidden" }, svg);
+  const cdot = el("circle", { r: 4.5, fill: css("--accent"), stroke: css("--surface"), "stroke-width": 2, visibility: "hidden" }, svg);
+  const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" }, svg);
+  const mover = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width);
+    let i = 0, best = Infinity;
+    pts.forEach((p, k) => { const d = Math.abs(p[0] - px); if (d < best) { best = d; i = k; } });
+    cross.setAttribute("x1", pts[i][0]); cross.setAttribute("x2", pts[i][0]); cross.setAttribute("visibility", "visible");
+    cdot.setAttribute("cx", pts[i][0]); cdot.setAttribute("cy", pts[i][1]); cdot.setAttribute("visibility", "visible");
+    mostrarTip(`<b>${mesLargo.format(aFecha(h[i][0]))}</b><br><span class="big">${fmtPrecio(h[i][1])}</span> por ${prodActual().unidad}<br><span class="muted">mediana de ${h[i][2]} estaciones</span>`, e.clientX, e.clientY);
+  };
+  hit.addEventListener("pointermove", mover);
+  hit.addEventListener("pointerdown", mover);
+  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); cdot.setAttribute("visibility", "hidden"); ocultarTip(); });
+}
+
+/* ---------- Aumento por año (columnas) ---------- */
+function renderAnual() {
+  const cont = document.getElementById("anual");
+  const a = D.anual[estado.prod];
+  const W = cont.clientWidth, H = W < 500 ? 230 : 280, m = { l: 44, r: 8, t: 22, b: 40 };
+  const svg = svgBase(cont, W, H);
+  svg.setAttribute("aria-label", "Aumento del precio mediano por año");
+  const max = Math.max(...a.map(r => r[1])), min = Math.min(0, ...a.map(r => r[1]));
+  const yt = ticks(min, max, 4);
+  const hi = Math.max(max, yt[yt.length - 1]), lo = Math.min(min, yt[0]);
+  const Y = v => H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b);
+  yt.forEach(v => {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: css("--grid") }, svg);
+    el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end", class: "tick" }, svg).textContent = num.format(v) + "%";
+  });
+  const defs = el("defs", {}, svg), pid = "h" + Math.random().toString(36).slice(2, 7);
+  const pat = el("pattern", { id: pid, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 6, height: 6, fill: css("--accent-soft") }, pat);
+  el("line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: css("--accent"), "stroke-width": 2 }, pat);
+  const band = (W - m.l - m.r) / a.length, bw = Math.min(34, band * 0.62);
+  a.forEach((r, i) => {
+    const cx = m.l + band * (i + 0.5), y = Y(Math.max(0, r[1])), y0 = Y(0), hgt = Math.max(1, Math.abs(Y(r[1]) - y0));
+    const rad = Math.min(4, hgt / 2);
+    const top = r[1] >= 0 ? y : y0;
+    // Columna con esquinas redondeadas solo en el extremo del dato
+    const x = cx - bw / 2;
+    const d = r[1] >= 0
+      ? `M${x},${y0}V${top + rad}Q${x},${top} ${x + rad},${top}H${x + bw - rad}Q${x + bw},${top} ${x + bw},${top + rad}V${y0}Z`
+      : `M${x},${y0}V${y0 + hgt - rad}Q${x},${y0 + hgt} ${x + rad},${y0 + hgt}H${x + bw - rad}Q${x + bw},${y0 + hgt} ${x + bw},${y0 + hgt - rad}V${y0}Z`;
+    const p = el("path", { d, fill: r[2] ? `url(#${pid})` : css("--accent") }, svg);
+    if (band > 30 || i % 2 === 0) {
+      el("text", { x: cx, y: (r[1] >= 0 ? top : y0 + hgt + 12) - 6, "text-anchor": "middle", class: "lbl-ink2" }, svg).textContent = num.format(Math.round(r[1])) + "%";
+    }
+    el("text", { x: cx, y: H - m.b + 16, "text-anchor": "middle", class: "tick" }, svg).textContent = band < 34 ? "'" + String(r[0]).slice(2) : r[0];
+    if (r[2]) el("text", { x: cx, y: H - m.b + 30, "text-anchor": "middle", class: "tick" }, svg).textContent = "parcial";
+    const hitR = el("rect", { x: cx - band / 2, y: m.t, width: band, height: H - m.t - m.b, fill: "transparent" }, svg);
+    const t = e => mostrarTip(`<b>${r[0]}${r[2] ? " (año en curso)" : ""}</b><br><span class="big">${pct(r[1])}</span><br><span class="muted">${r[2] ? "Precio mediano del año hasta ahora contra el de " + (r[0] - 1) : "Precio mediano de " + r[0] + " contra el de " + (r[0] - 1)}</span>`, e.clientX, e.clientY);
+    hitR.addEventListener("pointermove", t); hitR.addEventListener("pointerdown", t); hitR.addEventListener("pointerleave", ocultarTip);
+  });
+  el("line", { x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), stroke: css("--axis") }, svg);
+}
+
+/* ---------- Precio por bandera (rango + promedio) ---------- */
+function renderBanderas() {
+  const cont = document.getElementById("banderas");
+  const b = D.vigentes[estado.prod].banderas, med = D.vigentes[estado.prod].mediana;
+  const W = cont.clientWidth, row = 40, m = { l: 118, r: 66, t: 8, b: 26 };
+  const H = m.t + m.b + row * Math.max(1, b.length);
+  const svg = svgBase(cont, W, H);
+  svg.setAttribute("aria-label", "Precio promedio por bandera");
+  if (!b.length) return;
+  const lo0 = Math.min(...b.map(r => r[2])), hi0 = Math.max(...b.map(r => r[3]));
+  const pad = (hi0 - lo0) * 0.06 || hi0 * 0.02;
+  const xt = ticks(lo0 - pad, hi0 + pad, W < 420 ? 3 : 4);
+  const lo = Math.min(lo0 - pad, xt[0]), hi = Math.max(hi0 + pad, xt[xt.length - 1]);
+  const X = v => m.l + (v - lo) / (hi - lo) * (W - m.l - m.r);
+  xt.forEach(v => {
+    el("line", { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: css("--grid") }, svg);
+    el("text", { x: X(v), y: H - m.b + 16, "text-anchor": "middle", class: "tick" }, svg).textContent = peso.format(v);
+  });
+  el("line", { x1: X(med), x2: X(med), y1: m.t, y2: H - m.b, stroke: css("--ink-2"), "stroke-dasharray": "2 3" }, svg);
+  b.forEach((r, i) => {
+    const y = m.t + row * i + row / 2;
+    el("text", { x: m.l - 10, y: y + 4, "text-anchor": "end", class: "lbl-ink" }, svg).textContent = r[0].replace(" C.A.P.S.A.", "").replace(" S.A.", "");
+    el("text", { x: m.l - 10, y: y + 17, "text-anchor": "end", class: "tick" }, svg).textContent = r[4] + (r[4] === 1 ? " estación" : " estaciones");
+    el("line", { x1: X(r[2]), x2: X(r[3]), y1: y, y2: y, stroke: css("--accent"), "stroke-opacity": 0.35, "stroke-width": 6, "stroke-linecap": "round" }, svg);
+    el("circle", { cx: X(r[1]), cy: y, r: 6, fill: css("--accent"), stroke: css("--surface"), "stroke-width": 2 }, svg);
+    el("text", { x: W - m.r + 8, y: y + 4, class: "lbl-ink" }, svg).textContent = peso.format(r[1]);
+    const hitR = el("rect", { x: 0, y: y - row / 2, width: W, height: row, fill: "transparent" }, svg);
+    const t = e => mostrarTip(`<b>${r[0]}</b><br><span class="big">${peso.format(r[1])}</span> promedio<br>Más barata ${peso.format(r[2])} · más cara ${peso.format(r[3])}<br><span class="muted">${r[4]} estaciones · ${pct((r[1] / med - 1) * 100)} vs mediana</span>`, e.clientX, e.clientY);
+    hitR.addEventListener("pointermove", t); hitR.addEventListener("pointerdown", t); hitR.addEventListener("pointerleave", ocultarTip);
+  });
+}
+
+/* ---------- Mapa ---------- */
+const LIM = { lon0: -58.535, lon1: -58.352, lat0: -34.706, lat1: -34.525 };
+function renderMapa() {
+  const cont = document.getElementById("mapa");
+  const v = D.vigentes[estado.prod], med = v.mediana;
+  const kx = Math.cos(34.6 * Math.PI / 180);
+  const ratio = (LIM.lat1 - LIM.lat0) / ((LIM.lon1 - LIM.lon0) * kx);
+  cont.style.maxWidth = "";
+  const W = Math.min(cont.clientWidth, 460), H = Math.round(W * ratio);
+  cont.style.maxWidth = W + "px";
+  const svg = svgBase(cont, W, H);
+  svg.setAttribute("aria-label", "Mapa de estaciones coloreadas por precio");
+  const X = lon => (lon - LIM.lon0) / (LIM.lon1 - LIM.lon0) * W;
+  const Y = lat => H - (lat - LIM.lat0) / (LIM.lat1 - LIM.lat0) * H;
+  el("rect", { x: 0, y: 0, width: W, height: H, rx: 8, fill: css("--bg") }, svg);
+  for (let i = 1; i < 6; i++) {
+    el("line", { x1: W * i / 6, x2: W * i / 6, y1: 0, y2: H, stroke: css("--grid") }, svg);
+    el("line", { x1: 0, x2: W, y1: H * i / 6, y2: H * i / 6, stroke: css("--grid") }, svg);
+  }
+  el("text", { x: W - 10, y: 20, "text-anchor": "end", class: "tick" }, svg).textContent = "Río de la Plata →";
+  el("text", { x: 10, y: H - 10, class: "tick" }, svg).textContent = "← Gral. Paz";
+  el("text", { x: 10, y: 20, class: "tick" }, svg).textContent = "N ↑";
+  const pts = v.precios
+    .map(([id, p]) => ({ id, p, e: D.estaciones[id] }))
+    .filter(o => o.e && o.e[3] >= LIM.lat0 && o.e[3] <= LIM.lat1 && o.e[4] >= LIM.lon0 && o.e[4] <= LIM.lon1)
+    .sort((a, b) => Math.abs(a.p / med - 1) - Math.abs(b.p / med - 1));
+  pts.forEach(o => {
+    o.x = X(o.e[4]); o.y = Y(o.e[3]);
+    el("circle", { cx: o.x, cy: o.y, r: 6.5, fill: colorDesvio(o.p / med - 1), stroke: css("--surface"), "stroke-width": 2 }, svg);
+  });
+  const ring = el("circle", { r: 10, fill: "none", stroke: css("--ink"), "stroke-width": 2, visibility: "hidden" }, svg);
+  const hit = el("rect", { x: 0, y: 0, width: W, height: H, fill: "transparent" }, svg);
+  const mover = e => {
+    const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * (W / r.width), py = (e.clientY - r.top) * (H / r.height);
+    let best = null, bd = 16 * 16;
+    pts.forEach(o => { const d = (o.x - px) ** 2 + (o.y - py) ** 2; if (d < bd) { bd = d; best = o; } });
+    if (!best) { ring.setAttribute("visibility", "hidden"); ocultarTip(); return; }
+    ring.setAttribute("cx", best.x); ring.setAttribute("cy", best.y); ring.setAttribute("visibility", "visible");
+    mostrarTip(`<b>${best.e[0]}</b><br>${best.e[1]}<br>${best.e[2]}<br><span class="big">${peso.format(best.p)}</span> · ${pct((best.p / med - 1) * 100)} vs mediana`, e.clientX, e.clientY);
+  };
+  hit.addEventListener("pointermove", mover); hit.addEventListener("pointerdown", mover);
+  hit.addEventListener("pointerleave", () => { ring.setAttribute("visibility", "hidden"); ocultarTip(); });
+}
+
+/* ---------- Ranking ---------- */
+function renderRanking() {
+  const v = D.vigentes[estado.prod], med = v.mediana;
+  const filas = v.precios.map(([id, p]) => ({ p, e: D.estaciones[id] })).filter(o => o.e).sort((a, b) => a.p - b.p);
+  const vis = estado.todas ? filas : filas.slice(0, 10);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  document.getElementById("ranking").innerHTML =
+    `<thead><tr><th>Estación</th><th>Dirección</th><th>Bandera</th><th class="num">Precio</th><th class="num">vs mediana</th></tr></thead><tbody>` +
+    vis.map(o => `<tr><td>${esc(o.e[0])}</td><td>${esc(o.e[1])}</td><td>${esc(o.e[2])}</td><td class="num">${peso.format(o.p)}</td><td class="num"><span class="dot" style="background:${colorDesvio(o.p / med - 1)}"></span>${(o.p - med > 0 ? "+" : o.p - med < 0 ? "−" : "") + peso.format(Math.abs(o.p - med))}</td></tr>`).join("") +
+    `</tbody>`;
+  const b = document.getElementById("mas");
+  b.hidden = filas.length <= 10;
+  b.textContent = estado.todas ? "Ver solo las 10 más baratas" : `Ver las ${filas.length} estaciones`;
+}
+
+/* ---------- Matriz ---------- */
+function renderMatriz() {
+  const bands = [...new Set(D.productos.flatMap(p => D.vigentes[p.id].banderas.map(r => r[0])))].sort();
+  const corto = s => s.replace(" C.A.P.S.A.", "").replace(" S.A.", "");
+  let html = `<thead><tr><th>Combustible</th>${bands.map(b => `<th class="num">${corto(b)}</th>`).join("")}</tr></thead><tbody>`;
+  D.productos.forEach(p => {
+    const v = D.vigentes[p.id], m = new Map(v.banderas.map(r => [r[0], r]));
+    html += `<tr class="${String(p.id) === estado.prod ? "sel" : ""}"><th scope="row">${p.nombre}</th>` +
+      bands.map(b => {
+        const r = m.get(b);
+        if (!r) return `<td class="muted" title="Sin precios actualizados">—</td>`;
+        return `<td class="num" style="background:${tinteDesvio(r[1] / v.mediana - 1)}" title="${corto(b)}: ${pct((r[1] / v.mediana - 1) * 100)} vs mediana de ${p.nombre}">${peso.format(r[1])}</td>`;
+      }).join("") + `</tr>`;
+  });
+  document.getElementById("matriz").innerHTML = html + "</tbody>";
+}
+
+/* ---------- Calidad de datos ---------- */
+function renderCalidad() {
+  const cont = document.getElementById("calidad");
+  const c = D.calidad[estado.prod].slice().sort((a, b) => (b[1] + b[2]) - (a[1] + a[2]));
+  const W = cont.clientWidth, row = 26, m = { l: 118, r: 120, t: 4, b: 4 };
+  const H = m.t + m.b + row * c.length;
+  const svg = svgBase(cont, W, H);
+  svg.setAttribute("aria-label", "Estaciones con precio al día por bandera");
+  const max = Math.max(...c.map(r => r[1] + r[2]));
+  const X = v => v / max * (W - m.l - m.r);
+  c.forEach((r, i) => {
+    const y = m.t + row * i, bh = 14, yy = y + (row - bh) / 2;
+    el("text", { x: m.l - 10, y: y + row / 2 + 4, "text-anchor": "end", class: "lbl-ink" }, svg).textContent = r[0].replace(" C.A.P.S.A.", "").replace(" S.A.", "").replace(" S.R.L.", "");
+    const wv = X(r[1]), ws = X(r[2]);
+    if (r[1]) el("rect", { x: m.l, y: yy, width: Math.max(2, wv), height: bh, rx: 3, fill: css("--accent") }, svg);
+    if (r[2]) el("rect", { x: m.l + wv + (r[1] ? 2 : 0), y: yy, width: Math.max(2, ws - (r[1] ? 2 : 0)), height: bh, rx: 3, fill: css("--stale") }, svg);
+    el("text", { x: m.l + wv + ws + 8, y: y + row / 2 + 4, class: "lbl-ink2" }, svg).textContent = `${r[1]} de ${r[1] + r[2]} al día`;
+    const hitR = el("rect", { x: 0, y, width: W, height: row, fill: "transparent" }, svg);
+    const t = e => mostrarTip(`<b>${r[0]}</b><br>${r[1]} estaciones al día<br>${r[2]} sin actualizar hace más de 90 días`, e.clientX, e.clientY);
+    hitR.addEventListener("pointermove", t); hitR.addEventListener("pointerdown", t); hitR.addEventListener("pointerleave", ocultarTip);
+  });
+}
+
+function renderTodo() {
+  const f = D.fecha.split("-");
+  document.getElementById("fecha").innerHTML = `Datos al <b>${f[2]}/${f[1]}/${f[0]}</b>`;
+  renderSelector(); renderBoard(); renderLinea(); renderAnual(); renderBanderas();
+  renderMapa(); renderRanking(); renderMatriz(); renderCalidad();
+}
+
+document.querySelectorAll("[data-rango]").forEach(b => b.addEventListener("click", () => {
+  estado.rango = +b.dataset.rango;
+  document.querySelectorAll("[data-rango]").forEach(o => o.setAttribute("aria-pressed", o === b));
+  renderLinea();
+}));
+document.getElementById("log").addEventListener("click", e => {
+  estado.log = !estado.log; e.currentTarget.setAttribute("aria-pressed", estado.log); renderLinea();
+});
+document.getElementById("mas").addEventListener("click", () => { estado.todas = !estado.todas; renderRanking(); });
+
+renderTodo();
+let ancho = innerWidth;
+new ResizeObserver(() => { if (Math.abs(innerWidth - ancho) > 4) { ancho = innerWidth; renderTodo(); } }).observe(document.body);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderTodo);
+new MutationObserver(renderTodo).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+</script>
