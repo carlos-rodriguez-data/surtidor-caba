@@ -2,6 +2,16 @@
 
 Análisis de los precios de nafta, gasoil y GNC en las estaciones de servicio de la Ciudad de Buenos Aires: cuánto cuestan hoy, qué bandera es más barata, dónde cargar y cómo evolucionaron desde 2017. Es un proyecto personal de análisis de datos con el circuito completo: extracción por API, limpieza en Python, dashboard en Power BI y un tablero web.
 
+## Vistazo
+
+**Tablero web: estaciones ordenadas por precio, detalle y ubicación**
+
+![Tablero web: estaciones ordenadas por precio, detalle y ubicación](documentacion/imagenes/tablero_web.png)
+
+**Evolución del precio de la nafta súper y aumento por año**
+
+![Evolución del precio de la nafta súper y aumento por año](documentacion/imagenes/evolucion_precios.png)
+
 ## Qué responde
 
 - ¿Cuánto cuesta hoy cada combustible en la ciudad, y cuál es la estación más barata?
